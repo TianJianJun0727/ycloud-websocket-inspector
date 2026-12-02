@@ -1,10 +1,10 @@
-import { createRoot } from 'react-dom/client';
+import { mount } from 'svelte';
 
 import { refreshLanguage } from '../../i18n';
 import { loadPreferences } from '../../lib/preferences';
 
 import './index.css';
-import { App } from './App';
+import App from './App.svelte';
 import { readColorMode, readThemePreference, resolveDarkMode, resolveThemeSeason } from './theme';
 
 const rootElement = document.getElementById('inspector-root');
@@ -18,7 +18,7 @@ loadPreferences()
             ? 'dark'
             : 'light';
         await refreshLanguage();
-        createRoot(rootElement).render(<App saved={saved} />);
+        mount(App, { target: rootElement, props: { saved } });
     })
     .catch((error: Error) => {
         rootElement.textContent = error.message;

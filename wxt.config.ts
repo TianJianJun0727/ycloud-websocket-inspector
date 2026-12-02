@@ -6,7 +6,7 @@ import packageJson from './package.json';
 export default defineConfig({
     srcDir: 'src',
     manifestVersion: 3,
-    modules: ['@wxt-dev/module-react', '@wxt-dev/i18n/module'],
+    modules: ['@wxt-dev/module-svelte', '@wxt-dev/i18n/module'],
     manifest: ({ browser }) => ({
         name: '__MSG_extensionName__',
         version: packageJson.version,
