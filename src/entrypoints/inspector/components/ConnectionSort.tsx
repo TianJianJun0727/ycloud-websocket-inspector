@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { type MessageKey, t } from '../../../i18n/index';
 import type { ConnectionGroupField, ConnectionListSort, ConnectionSortField } from '../connection-list-sort';
 
 interface ConnectionSortProps {
@@ -10,23 +11,24 @@ interface ConnectionSortProps {
     onChange: (sort: ConnectionListSort) => void;
 }
 
-const FIELD_OPTIONS: Array<{ value: ConnectionSortField; label: string }> = [
-    { value: 'time', label: '时间' },
-    { value: 'type', label: '类型' },
-    { value: 'tab', label: '标签页' },
-    { value: 'name', label: '名称' },
-    { value: 'frameCount', label: '消息数' },
+const FIELD_OPTIONS: Array<{ value: ConnectionSortField; label: MessageKey }> = [
+    { value: 'time', label: 'time' },
+    { value: 'type', label: 'type' },
+    { value: 'tab', label: 'tab' },
+    { value: 'name', label: 'name' },
+    { value: 'frameCount', label: 'messageCount' },
 ];
 
-const GROUP_OPTIONS: Array<{ value: ConnectionGroupField; label: string }> = [
-    { value: 'none', label: '不分组' },
-    { value: 'type', label: '按类型' },
-    { value: 'tab', label: '按标签页' },
-    { value: 'name', label: '按名称' },
+const GROUP_OPTIONS: Array<{ value: ConnectionGroupField; label: MessageKey }> = [
+    { value: 'none', label: 'noGrouping' },
+    { value: 'type', label: 'byType' },
+    { value: 'tab', label: 'byTab' },
+    { value: 'name', label: 'byName' },
 ];
 
 /** 将排序方向转换为统一的简短文案。 */
-const directionLabel = ({ direction }: ConnectionListSort): string => (direction === 'asc' ? '升序' : '降序');
+const directionLabel = ({ direction }: ConnectionListSort): string =>
+    direction === 'asc' ? t('ascending') : t('descending');
 
 /** 展示连接列表的排序字段和升降序选择。 */
 export const ConnectionSort = ({ group, sort, onGroupChange, onChange }: ConnectionSortProps) => {
@@ -43,23 +45,23 @@ export const ConnectionSort = ({ group, sort, onGroupChange, onChange }: Connect
         return () => document.removeEventListener('pointerdown', closeOutside);
     }, [open]);
 
-    const activeLabel = FIELD_OPTIONS.find(({ value }) => value === sort.field)?.label || '时间';
+    const activeLabel = FIELD_OPTIONS.find(({ value }) => value === sort.field)?.label || 'time';
 
     return (
         <div className="connection-sort-control" ref={rootRef}>
             <button
                 aria-expanded={open}
-                aria-label="连接排序"
+                aria-label={t('sortConnections')}
                 className="connection-sort-trigger"
                 onClick={() => setOpen((value) => !value)}
-                title={`排序：${activeLabel}，${directionLabel(sort)}`}
+                title={t('sortDescription', { field: t(activeLabel), direction: directionLabel(sort) })}
                 type="button"
             >
                 <ArrowUpDown size={14} />
             </button>
             {open && (
                 <div className="connection-sort-popover">
-                    <strong>连接分组</strong>
+                    <strong>{t('groupConnections')}</strong>
                     <div className="connection-sort-options">
                         {GROUP_OPTIONS.map(({ value, label }) => (
                             <button
@@ -68,12 +70,12 @@ export const ConnectionSort = ({ group, sort, onGroupChange, onChange }: Connect
                                 onClick={() => onGroupChange(value)}
                                 type="button"
                             >
-                                <span>{label}</span>
+                                <span>{t(label)}</span>
                                 {group === value && <Check size={12} />}
                             </button>
                         ))}
                     </div>
-                    <strong>连接排序</strong>
+                    <strong>{t('sortConnections')}</strong>
                     <div className="connection-sort-options">
                         {FIELD_OPTIONS.map(({ value, label }) => (
                             <button
@@ -82,7 +84,7 @@ export const ConnectionSort = ({ group, sort, onGroupChange, onChange }: Connect
                                 onClick={() => onChange({ ...sort, field: value })}
                                 type="button"
                             >
-                                <span>{label}</span>
+                                <span>{t(label)}</span>
                                 {sort.field === value && <Check size={12} />}
                             </button>
                         ))}

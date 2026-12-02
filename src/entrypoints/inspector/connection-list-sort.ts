@@ -1,3 +1,4 @@
+import { getLanguage } from '../../i18n';
 import type { ConnectionRecord, WebSocketTargetType } from '../../types/capture';
 
 export type ConnectionSortField = 'time' | 'type' | 'tab' | 'name' | 'frameCount';
@@ -17,8 +18,6 @@ const TARGET_TYPE_ORDER: Record<WebSocketTargetType, number> = {
     worker: 1,
     shared_worker: 2,
 };
-
-const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 
 /** 将 WebSocket URL 转换为名称排序使用的域名与路径。 */
 const connectionSortName = (connection: ConnectionRecord): string => {
@@ -54,6 +53,7 @@ export const parseConnectionGroup = (value: string | null): ConnectionGroupField
 
 /** 按用户选择排序连接，并使用时间与连接键保证结果稳定。 */
 export const sortConnections = (connections: ConnectionRecord[], sort: ConnectionListSort): ConnectionRecord[] => {
+    const { collator } = getLanguage();
     const direction = sort.direction === 'asc' ? 1 : -1;
     return connections
         .map((connection, index) => ({ connection, index }))

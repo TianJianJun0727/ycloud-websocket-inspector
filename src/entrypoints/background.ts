@@ -47,17 +47,7 @@ interface DebuggerCommandResultMap {
     'Target.setAutoAttach': object;
 }
 
-interface DebuggerEventParams {
-    requestId: string;
-    url?: string;
-    errorMessage?: string;
-    timestamp: number;
-    response?: {
-        opcode?: number;
-        mask?: boolean;
-        payloadData?: string;
-    };
-}
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 interface AttachedTargetEvent {
     waitingForDebugger: boolean;
@@ -71,23 +61,20 @@ interface AttachedTargetEvent {
     };
 }
 
-interface DetachedTargetEvent {
-    sessionId: string;
-    targetId?: string;
-}
-
-interface RuntimeExecutionContextCreatedEvent {
-    context: { id: number };
-}
-
-interface RuntimeExecutionContextDestroyedEvent {
-    executionContextId: number;
-}
-
-interface RuntimeBindingCalledEvent {
-    name: string;
-    payload: string;
-    executionContextId: number;
+function isAttachedTargetEvent(
+    params: Record<string, unknown>,
+): params is Record<string, unknown> & AttachedTargetEvent {
+    const info = params.targetInfo;
+    return (
+        typeof params.sessionId === 'string' &&
+        typeof params.waitingForDebugger === 'boolean' &&
+        isRecord(info) &&
+        typeof info.targetId === 'string' &&
+        typeof info.type === 'string' &&
+        typeof info.title === 'string' &&
+        typeof info.url === 'string' &&
+        (info.openerId === undefined || typeof info.openerId === 'string')
+    );
 }
 
 interface RuntimeSocketEvent {
@@ -1479,15 +1466,17 @@ export default defineBackground(() => {
         // 重置期间只负责主动拆除旧会话，忽略旧目标迟到的事件。
         if (resettingCapture) return;
         if (method === 'Target.attachedToTarget') {
-            const inspection = inspectAttachedChild(source, (params ?? {}) as AttachedTargetEvent);
+            if (!params || !isAttachedTargetEvent(params)) return;
+            const inspection = inspectAttachedChild(source, params);
             pendingChildInspections.add(inspection);
             void inspection.finally(() => pendingChildInspections.delete(inspection));
             return;
         }
         if (method === 'Target.detachedFromTarget') {
-            const event = (params ?? {}) as DetachedTargetEvent;
-            const childTargetId = event.targetId || sessionTargetIds.get(event.sessionId);
-            if (childTargetId && debuggerSessions.get(childTargetId)?.sessionId === event.sessionId) {
+            if (typeof params?.sessionId !== 'string') return;
+            const { sessionId, targetId } = params;
+            const childTargetId = (typeof targetId === 'string' && targetId) || sessionTargetIds.get(sessionId);
+            if (childTargetId && debuggerSessions.get(childTargetId)?.sessionId === sessionId) {
                 removeTarget(childTargetId);
                 broadcast();
             }
@@ -1496,19 +1485,20 @@ export default defineBackground(() => {
         const targetId = resolveEventTargetId(source);
         if (!targetId) return;
         if (method === 'Runtime.executionContextCreated') {
-            const event = (params ?? {}) as RuntimeExecutionContextCreatedEvent;
-            if (!Number.isFinite(event.context?.id)) return;
+            const context = params?.context;
+            if (!isRecord(context) || typeof context.id !== 'number' || !Number.isFinite(context.id)) return;
+            const contextId = context.id;
             const contexts = targetExecutionContexts.get(targetId) || new Set<number>();
-            contexts.add(event.context.id);
+            contexts.add(contextId);
             targetExecutionContexts.set(targetId, contexts);
             const target = attachedTargets.get(targetId);
             if (target && target.type !== 'page') {
                 // 晚于 Runtime.enable 才创建的 Worker 上下文直接登记新连接。
                 void sendDebuggerCommand(source, 'Runtime.evaluate', {
-                    contextId: event.context.id,
+                    contextId,
                     expression: runtimeCaptureSource(target.type === 'worker'),
                 }).catch((error: Error) => {
-                    if (targetExecutionContexts.get(targetId)?.has(event.context.id)) {
+                    if (targetExecutionContexts.get(targetId)?.has(contextId)) {
                         pushDiagnostic('warning', error.message, targetId);
                         broadcast();
                     }
@@ -1517,8 +1507,8 @@ export default defineBackground(() => {
             return;
         }
         if (method === 'Runtime.executionContextDestroyed') {
-            const event = (params ?? {}) as RuntimeExecutionContextDestroyedEvent;
-            targetExecutionContexts.get(targetId)?.delete(event.executionContextId);
+            if (typeof params?.executionContextId === 'number')
+                targetExecutionContexts.get(targetId)?.delete(params.executionContextId);
             return;
         }
         if (method === 'Runtime.executionContextsCleared') {
@@ -1526,12 +1516,18 @@ export default defineBackground(() => {
             return;
         }
         if (method === 'Runtime.bindingCalled') {
-            const event = (params ?? {}) as RuntimeBindingCalledEvent;
+            if (
+                params?.name !== SOCKET_RUNTIME_BINDING ||
+                typeof params.payload !== 'string' ||
+                typeof params.executionContextId !== 'number'
+            )
+                return;
+            const { payload, executionContextId } = params;
             const target = attachedTargets.get(targetId);
-            if (event.name !== SOCKET_RUNTIME_BINDING || !target) return;
+            if (!target) return;
             let runtimeFrame: RuntimeSocketEvent;
             try {
-                runtimeFrame = JSON.parse(event.payload) as RuntimeSocketEvent;
+                runtimeFrame = JSON.parse(payload) as RuntimeSocketEvent;
             } catch {
                 return;
             }
@@ -1576,7 +1572,7 @@ export default defineBackground(() => {
                     const [cdpRequestId, socket] = match;
                     requestId = cdpRequestId;
                     socket.runtimeId = runtimeFrame.runtimeId;
-                    socket.executionContextId = event.executionContextId;
+                    socket.executionContextId = executionContextId;
                     aliases?.set(runtimeFrame.runtimeId, requestId);
                     if (created) return;
                 } else {
@@ -1589,7 +1585,7 @@ export default defineBackground(() => {
                         urlSource: 'runtime',
                         waitingForRequestId: created,
                         runtimeId: runtimeFrame.runtimeId,
-                        executionContextId: event.executionContextId,
+                        executionContextId,
                     });
                     aliases?.set(runtimeFrame.runtimeId, requestId);
                     if (pauseNewConnections) pausedConnections.add(targetId + '::' + requestId);
@@ -1627,22 +1623,24 @@ export default defineBackground(() => {
             appendFrame(frame);
             return;
         }
-        const eventParams = (params ?? {}) as DebuggerEventParams;
+        if (typeof params?.requestId !== 'string') return;
+        const { requestId } = params;
         const target = attachedTargets.get(targetId);
         if (!target) return;
         const sockets = socketMaps.get(targetId);
         if (method === 'Network.webSocketCreated') {
-            const adoptedSocket = adoptRuntimeSocket(targetId, eventParams.requestId, eventParams.url || '', true);
-            sockets?.set(eventParams.requestId, {
+            if (typeof params.url !== 'string') return;
+            const adoptedSocket = adoptRuntimeSocket(targetId, requestId, params.url, true);
+            sockets?.set(requestId, {
                 ...adoptedSocket,
-                url: eventParams.url || adoptedSocket?.url || '',
+                url: params.url || adoptedSocket?.url || '',
                 createdAt: adoptedSocket?.createdAt || Date.now(),
                 closedAt: null,
                 status: 'connecting',
             });
-            if (pauseNewConnections) pausedConnections.add(targetId + '::' + eventParams.requestId);
-            upsertConnectionRecord(targetId, eventParams.requestId, {
-                url: eventParams.url || adoptedSocket?.url || '',
+            if (pauseNewConnections) pausedConnections.add(targetId + '::' + requestId);
+            upsertConnectionRecord(targetId, requestId, {
+                url: params.url || adoptedSocket?.url || '',
                 createdAt: adoptedSocket?.createdAt || Date.now(),
                 closedAt: null,
                 status: 'connecting',
@@ -1651,15 +1649,15 @@ export default defineBackground(() => {
             return;
         }
         if (method === 'Network.webSocketHandshakeResponseReceived') {
-            const socket = sockets?.get(eventParams.requestId);
+            const socket = sockets?.get(requestId);
             if (socket) socket.status = 'open';
-            upsertConnectionRecord(targetId, eventParams.requestId, { status: 'open', closedAt: null });
+            upsertConnectionRecord(targetId, requestId, { status: 'open', closedAt: null });
             broadcast();
             return;
         }
         if (method === 'Network.webSocketClosed') {
-            const socket = sockets?.get(eventParams.requestId);
-            closeSocketRecord(targetId, eventParams.requestId, socket);
+            const socket = sockets?.get(requestId);
+            closeSocketRecord(targetId, requestId, socket);
             if (socket?.runtimeId && socket.executionContextId !== undefined) {
                 void sendDebuggerCommand(debuggerTarget(targetId), 'Runtime.evaluate', {
                     expression: `globalThis.__ycloudWebSocketInspectorState?.sockets.delete(${runtimeLiteral(socket.runtimeId)})`,
@@ -1670,30 +1668,45 @@ export default defineBackground(() => {
             return;
         }
         if (method === 'Network.webSocketFrameError') {
-            pushDiagnostic('error', eventParams.errorMessage || 'WebSocket frame error', targetId, 'websocket');
+            pushDiagnostic(
+                'error',
+                (typeof params.errorMessage === 'string' && params.errorMessage) || 'WebSocket frame error',
+                targetId,
+                'websocket',
+            );
             broadcast();
             return;
         }
         if (!['Network.webSocketFrameReceived', 'Network.webSocketFrameSent'].includes(method)) {
             return;
         }
+        const { response, timestamp } = params;
+        if (
+            typeof timestamp !== 'number' ||
+            !isRecord(response) ||
+            typeof response.opcode !== 'number' ||
+            typeof response.mask !== 'boolean' ||
+            typeof response.payloadData !== 'string'
+        )
+            return;
+        const { opcode, mask, payloadData } = response;
         const direction = method === 'Network.webSocketFrameReceived' ? 'received' : 'sent';
         removeDiagnostics(
             (diagnostic) =>
                 diagnostic.level === 'error' && diagnostic.source === 'websocket' && diagnostic.targetId === targetId,
         );
-        let socket = sockets?.get(eventParams.requestId);
+        let socket = sockets?.get(requestId);
         if (!socket && sockets) {
-            socket = adoptRuntimeSocket(targetId, eventParams.requestId) || {
+            socket = adoptRuntimeSocket(targetId, requestId) || {
                 url: '',
                 createdAt: null,
                 closedAt: null,
                 status: 'open',
             };
-            sockets.set(eventParams.requestId, socket);
-            if (pauseNewConnections) pausedConnections.add(targetId + '::' + eventParams.requestId);
-            assignDiscoveredSocketUrl(targetId, eventParams.requestId);
-            upsertConnectionRecord(targetId, eventParams.requestId, {
+            sockets.set(requestId, socket);
+            if (pauseNewConnections) pausedConnections.add(targetId + '::' + requestId);
+            assignDiscoveredSocketUrl(targetId, requestId);
+            upsertConnectionRecord(targetId, requestId, {
                 createdAt: Date.now(),
                 closedAt: null,
                 status: 'open',
@@ -1701,24 +1714,17 @@ export default defineBackground(() => {
         }
         if (socket) {
             socket.status = 'open';
-            upsertConnectionRecord(targetId, eventParams.requestId, { status: 'open', closedAt: null });
+            upsertConnectionRecord(targetId, requestId, { status: 'open', closedAt: null });
         }
-        const connectionKey = targetId + '::' + eventParams.requestId;
+        const connectionKey = targetId + '::' + requestId;
         if (pausedConnections.has(connectionKey)) return;
         const simulationSend =
-            direction === 'sent'
-                ? consumeSimulationSend(
-                      targetId,
-                      eventParams.requestId,
-                      eventParams.response?.payloadData || '',
-                      socket?.url,
-                  )
-                : null;
+            direction === 'sent' ? consumeSimulationSend(targetId, requestId, payloadData, socket?.url) : null;
         if (simulationSend) return;
         const frame = buildFrameRecord({
             id: nextFrameId++,
             direction,
-            params: eventParams,
+            params: { requestId, timestamp, response: { opcode, mask, payloadData } },
             socketUrl: socket?.url,
             targetId,
             targetType: target.type,

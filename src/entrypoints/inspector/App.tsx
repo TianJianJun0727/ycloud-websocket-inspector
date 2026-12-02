@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useSyncExternalStore, useEffect, useMemo, useRef, useState } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 
+import { t, getLanguage, subscribeLanguage } from '../../i18n/index';
 import { FRAME_STORE_LIMITS } from '../../lib/frame-store';
 import { parseJsonPayload } from '../../lib/frame-utils';
 import {
@@ -164,6 +165,11 @@ const reduceRuntimeMessage = (runtime: RuntimeState, message: InspectorMessage):
 
 /** 组织 Inspector 状态和副作用，将具体视图交给独立 TSX 组件。 */
 export const App = () => {
+    const { locale, preference: language } = useSyncExternalStore(subscribeLanguage, getLanguage);
+    useEffect(() => {
+        document.documentElement.lang = locale;
+        document.title = t('extensionName');
+    }, [locale]);
     const portRef = useRef<InspectorPort | null>(null);
     const tableRef = useRef<HTMLDivElement | null>(null);
     const simulationTimeoutRef = useRef<number | null>(null);
@@ -201,7 +207,7 @@ export const App = () => {
 
     const records = useMemo(
         () => resolveConnectionRecords(runtime.connections, buildConnections(runtime.targets, runtime.frameBuckets)),
-        [runtime.connections, runtime.frameBuckets, runtime.targets],
+        [runtime.connections, runtime.frameBuckets, runtime.targets, locale],
     );
     const connections = useMemo(
         () =>
@@ -213,7 +219,7 @@ export const App = () => {
     );
     const filteredConnections = useMemo(
         () => sortConnections(filterConnections(connections, connectionFilters), connectionSort),
-        [connectionFilters, connectionSort, connections],
+        [connectionFilters, connectionSort, connections, locale],
     );
     const connectionDomains = useMemo(() => collectConnectionDomains(connections), [connections]);
     const activeFilter = selectedConnection ? filters[selectedConnection] || DEFAULT_FILTER : DEFAULT_FILTER;
@@ -259,8 +265,8 @@ export const App = () => {
     const totalFrames = Object.values(runtime.frameBuckets).reduce((sum, bucket) => sum + bucket.length, 0);
     const parsedPayload = selectedFrame ? parseJsonPayload(selectedFrame.payloadData, selectedFrame.opcode) : null;
     const formattedPayload = selectedFrame
-        ? `${parsedPayload ? JSON.stringify(parsedPayload, null, 2) : selectedFrame.payloadData}${selectedFrame.truncated ? '\n\n[消息超过 1 MB，已截断]' : ''}`
-        : '从上方列表选择一条消息查看完整内容。';
+        ? `${parsedPayload ? JSON.stringify(parsedPayload, null, 2) : selectedFrame.payloadData}${selectedFrame.truncated ? '\n\n' + t('truncated') : ''}`
+        : t('selectMessage');
 
     /** 向当前后台端口发送类型安全的 Inspector 命令。 */
     const send = useCallback((message: InspectorCommand): void => portRef.current?.postMessage(message), []);
@@ -558,6 +564,8 @@ export const App = () => {
     return (
         <div className="inspector-shell">
             <InspectorHeader
+                language={language}
+                locale={locale}
                 colorMode={colorMode}
                 heartbeatMessages={heartbeatMessagesText}
                 hideHeartbeat={hideHeartbeat}

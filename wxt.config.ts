@@ -5,7 +5,7 @@ import packageJson from './package.json';
 
 export default defineConfig({
     srcDir: 'src',
-    modules: ['@wxt-dev/module-react'],
+    modules: ['@wxt-dev/module-react', '@wxt-dev/i18n/module'],
     manifest: {
         name: '__MSG_extensionName__',
         version: packageJson.version,

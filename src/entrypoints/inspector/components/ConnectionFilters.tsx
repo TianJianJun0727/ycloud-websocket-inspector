@@ -1,6 +1,7 @@
 import { Check, Filter, RotateCcw, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { type MessageKey, t } from '../../../i18n/index';
 import type { WebSocketTargetType } from '../../../types/capture';
 import type { ConnectionListFilters, ConnectionListStatus } from '../connection-list-filter';
 import type { ConnectionGroupField, ConnectionListSort } from '../connection-list-sort';
@@ -16,17 +17,17 @@ interface ConnectionFiltersProps {
     onSortChange: (sort: ConnectionListSort) => void;
 }
 
-const TYPE_OPTIONS: Array<{ value: WebSocketTargetType; label: string }> = [
-    { value: 'page', label: '页面' },
-    { value: 'worker', label: 'Web Worker' },
-    { value: 'shared_worker', label: 'SharedWorker' },
+const TYPE_OPTIONS: Array<{ value: WebSocketTargetType; label: MessageKey }> = [
+    { value: 'page', label: 'page' },
+    { value: 'worker', label: 'webWorker' },
+    { value: 'shared_worker', label: 'sharedWorker' },
 ];
 
-const STATUS_OPTIONS: Array<{ value: ConnectionListStatus; label: string }> = [
-    { value: 'recording', label: '记录中' },
-    { value: 'connecting', label: '连接中' },
-    { value: 'paused', label: '已暂停' },
-    { value: 'closed', label: '已关闭' },
+const STATUS_OPTIONS: Array<{ value: ConnectionListStatus; label: MessageKey }> = [
+    { value: 'recording', label: 'recording' },
+    { value: 'connecting', label: 'connecting' },
+    { value: 'paused', label: 'paused' },
+    { value: 'closed', label: 'closed' },
 ];
 
 /** 在数组筛选项中切换指定值。 */
@@ -75,17 +76,17 @@ export const ConnectionFilters = ({
             <label className="connection-search-field">
                 <Search size={14} />
                 <input
-                    aria-label="搜索连接"
+                    aria-label={t('searchConnections')}
                     onFocus={() => setOpen(false)}
                     onChange={(event) => updateSearch(event.target.value)}
-                    placeholder="搜索 WebSocket 地址或域名"
+                    placeholder={t('searchUrl')}
                     value={filters.search}
                 />
             </label>
             <ConnectionSort group={group} sort={sort} onChange={onSortChange} onGroupChange={onGroupChange} />
             <button
                 aria-expanded={open}
-                aria-label="筛选连接"
+                aria-label={t('filterConnections')}
                 className={`connection-filter-trigger${activeDimensionCount ? ' is-active' : ''}`}
                 onClick={() => setOpen((value) => !value)}
                 type="button"
@@ -96,14 +97,14 @@ export const ConnectionFilters = ({
             {open && (
                 <div className="connection-filter-popover">
                     <div className="connection-filter-header">
-                        <strong>筛选连接</strong>
+                        <strong>{t('filterConnections')}</strong>
                         <button disabled={!activeDimensionCount} onClick={resetFilters} type="button">
                             <RotateCcw size={12} />
-                            重置
+                            {t('reset')}
                         </button>
                     </div>
                     <fieldset>
-                        <legend>运行环境</legend>
+                        <legend>{t('context')}</legend>
                         <div className="connection-filter-options">
                             {TYPE_OPTIONS.map(({ value, label }) => {
                                 const selected = filters.targetTypes.includes(value);
@@ -120,14 +121,14 @@ export const ConnectionFilters = ({
                                         type="button"
                                     >
                                         {selected && <Check size={11} />}
-                                        {label}
+                                        {t(label)}
                                     </button>
                                 );
                             })}
                         </div>
                     </fieldset>
                     <fieldset>
-                        <legend>连接状态</legend>
+                        <legend>{t('connectionStatus')}</legend>
                         <div className="connection-filter-options">
                             {STATUS_OPTIONS.map(({ value, label }) => {
                                 const selected = filters.statuses.includes(value);
@@ -141,14 +142,14 @@ export const ConnectionFilters = ({
                                         type="button"
                                     >
                                         {selected && <Check size={11} />}
-                                        {label}
+                                        {t(label)}
                                     </button>
                                 );
                             })}
                         </div>
                     </fieldset>
                     <fieldset>
-                        <legend>WebSocket 域名</legend>
+                        <legend>{t('webSocketDomain')}</legend>
                         <div className="connection-domain-options">
                             {domains.map((domain) => {
                                 const selected = filters.domains.includes(domain);
@@ -159,10 +160,10 @@ export const ConnectionFilters = ({
                                         onClick={() =>
                                             onChange({ ...filters, domains: toggleValue(filters.domains, domain) })
                                         }
-                                        title={domain}
+                                        title={domain === '未知域名' ? t('unknownDomain') : domain}
                                         type="button"
                                     >
-                                        <span>{domain}</span>
+                                        <span>{domain === '未知域名' ? t('unknownDomain') : domain}</span>
                                         {selected && <Check size={12} />}
                                     </button>
                                 );

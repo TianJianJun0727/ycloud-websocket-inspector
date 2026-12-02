@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 
+import { t } from '../../i18n/index';
 import type {
     CaptureTarget,
     ConnectionRecord,
@@ -25,8 +26,8 @@ export const formatConnectionTime = (timestamp: number | null | undefined, fallb
     timestamp ? dayjs(timestamp).format('YYYY-MM-DD HH:mm:ss') : fallback;
 
 /** 缩短 URL 以适配连接列表，非法 URL 则保留原值。 */
-export const displayUrl = (url: string, fallback = '未知 URL'): string => {
-    if (!url) return fallback;
+export const displayUrl = (url: string, fallback?: string): string => {
+    if (!url) return fallback ?? t('unknownUrl');
     try {
         const parsed = new URL(url);
         return parsed.host + parsed.pathname;
@@ -36,14 +37,15 @@ export const displayUrl = (url: string, fallback = '未知 URL'): string => {
 };
 
 /** 仅展示 URL 域名，用于标识页面类型连接的所属站点。 */
-export const displayDomain = (url: string, fallback = '未知域名'): string => {
-    if (!url) return fallback;
+export const displayDomain = (url: string, fallback?: string): string => {
+    if (!url) return fallback ?? t('unknownDomain');
     try {
         const parsed = new URL(url);
         if (parsed.host) return parsed.host;
         // Blob Worker 的 URL 本身没有 host，但 origin 保留了所属页面域名。
-        if (parsed.origin && parsed.origin !== 'null') return new URL(parsed.origin).host || fallback;
-        return fallback;
+        if (parsed.origin && parsed.origin !== 'null')
+            return new URL(parsed.origin).host || (fallback ?? t('unknownDomain'));
+        return fallback ?? t('unknownDomain');
     } catch {
         return url;
     }
@@ -51,7 +53,7 @@ export const displayDomain = (url: string, fallback = '未知域名'): string =>
 
 /** 将连接来源转换为连接列表和详情共用的短标签。 */
 export const targetTypeLabel = (targetType: WebSocketTargetType | undefined): string => {
-    if (targetType === 'page') return '页面';
+    if (targetType === 'page') return t('page');
     if (targetType === 'worker') return 'Web Worker';
     return 'SharedWorker';
 };
@@ -60,13 +62,13 @@ export const targetTypeLabel = (targetType: WebSocketTargetType | undefined): st
 export const displayConnection = (connection: { url?: string; targetUrl: string; requestId: string }): string =>
     connection.url
         ? displayUrl(connection.url)
-        : `${displayUrl(connection.targetUrl, '运行环境')} · WS #${String(connection.requestId).slice(-8)}`;
+        : `${displayUrl(connection.targetUrl, t('context'))} · WS #${String(connection.requestId).slice(-8)}`;
 
 /** 将连接运行状态转换为用户可读标签。 */
 export const connectionStateLabel = (connection: ConnectionRecord): string => {
-    if (connection.status === 'closed') return '已关闭';
-    if (connection.capturePaused) return '已暂停记录';
-    return connection.status === 'connecting' ? '连接中' : '记录中';
+    if (connection.status === 'closed') return t('closed');
+    if (connection.capturePaused) return t('recordingPaused');
+    return connection.status === 'connecting' ? t('connecting') : t('recording');
 };
 
 /** 合并后台目标快照与已收到的帧，保证漏掉 created 事件时仍可展示连接。 */

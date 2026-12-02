@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Download, FlaskConical, ListEnd, Search, Trash2 } from 'lucide-react';
 
+import { type MessageKey, t } from '../../../i18n/index';
 import type { CaptureDiagnostic, ConnectionFilter, ConnectionRecord } from '../../../types/capture';
 import { displayConnection } from '../inspector-helpers';
 
@@ -19,10 +20,10 @@ interface FrameToolbarProps {
     onOpenSimulator: () => void;
 }
 
-const DIRECTIONS: Array<{ value: ConnectionFilter['direction']; label: string; icon?: typeof ArrowDown }> = [
-    { value: 'all', label: '全部' },
-    { value: 'received', label: '接收', icon: ArrowDown },
-    { value: 'sent', label: '发送', icon: ArrowUp },
+const DIRECTIONS: Array<{ value: ConnectionFilter['direction']; label: MessageKey; icon?: typeof ArrowDown }> = [
+    { value: 'all', label: 'all' },
+    { value: 'received', label: 'received', icon: ArrowDown },
+    { value: 'sent', label: 'sent', icon: ArrowUp },
 ];
 
 /** 在紧凑单行工具栏中展示连接上下文和全部消息操作。 */
@@ -44,7 +45,7 @@ export const FrameToolbar = ({
     <div className="frame-toolbar">
         <div className="frame-summary">
             <strong title={selectedConnectionData?.url || selectedConnectionData?.targetUrl}>
-                {selectedConnectionData ? displayConnection(selectedConnectionData) : '未选择连接'}
+                {selectedConnectionData ? displayConnection(selectedConnectionData) : t('noConnection')}
             </strong>
             {selectedConnectionData &&
                 (selectedConnectionData.targetType === 'page' || selectedConnectionData.targetType === 'worker') &&
@@ -69,18 +70,18 @@ export const FrameToolbar = ({
                     }`}
                 />
                 {disconnected
-                    ? '后台已断开'
+                    ? t('backgroundDisconnected')
                     : storageError
-                      ? '存储异常'
+                      ? t('storageError')
                       : captureError
-                        ? '监听异常'
+                        ? t('captureError')
                         : selectedConnectionData?.status === 'connecting'
-                          ? '连接中'
+                          ? t('connecting')
                           : selectedConnectionData?.status === 'closed'
-                            ? '已关闭'
+                            ? t('closed')
                             : selectedConnectionData
-                              ? '记录中'
-                              : '未连接'}
+                              ? t('recording')
+                              : t('disconnected')}
             </span>
         </div>
         <div className="toolbar-controls">
@@ -90,7 +91,7 @@ export const FrameToolbar = ({
                     <input
                         disabled={!selectedConnection}
                         onChange={(event) => onFilterChange('search', event.target.value)}
-                        placeholder="搜索消息 / 正则表达式"
+                        placeholder={t('searchMessages')}
                         value={activeFilter.search}
                     />
                 </label>
@@ -104,52 +105,52 @@ export const FrameToolbar = ({
                             type="button"
                         >
                             {Icon && <Icon size={14} />}
-                            {label}
+                            {t(label)}
                         </button>
                     ))}
                 </div>
             </div>
             <button
-                aria-label="打开消息模拟面板"
+                aria-label={t('openSimulator')}
                 className="icon-button compact"
-                data-tooltip="模拟消息"
+                data-tooltip={t('simulateMessage')}
                 disabled={disconnected || !selectedConnectionData || selectedConnectionData.status !== 'open'}
                 onClick={onOpenSimulator}
-                title="打开消息模拟面板"
+                title={t('openSimulator')}
                 type="button"
             >
                 <FlaskConical size={15} />
             </button>
             <button
-                aria-label={followLatest ? '停止跟随最新消息' : '跟随最新消息'}
+                aria-label={followLatest ? t('stopFollowingMessages') : t('followMessages')}
                 aria-pressed={followLatest}
                 className={`icon-button compact${followLatest ? ' is-active' : ''}`}
-                data-tooltip={followLatest ? '停止跟随最新' : '跟随最新'}
+                data-tooltip={followLatest ? t('stopFollowing') : t('followLatest')}
                 disabled={!selectedConnection}
                 onClick={() => onFollowLatestChange(!followLatest)}
-                title={followLatest ? '停止跟随最新消息' : '跟随最新消息'}
+                title={followLatest ? t('stopFollowingMessages') : t('followMessages')}
                 type="button"
             >
                 <ListEnd size={15} />
             </button>
             <button
-                aria-label="清空当前连接"
+                aria-label={t('clearConnection')}
                 className="icon-button compact"
-                data-tooltip="删除消息"
+                data-tooltip={t('deleteMessages')}
                 disabled={!selectedConnection || selectedFrameCount === 0}
                 onClick={onClear}
-                title="清空当前连接"
+                title={t('clearConnection')}
                 type="button"
             >
                 <Trash2 size={15} />
             </button>
             <button
-                aria-label="导出当前连接"
+                aria-label={t('exportConnection')}
                 className="icon-button compact"
-                data-tooltip="导出消息"
+                data-tooltip={t('exportMessages')}
                 disabled={!selectedConnection || selectedFrameCount === 0}
                 onClick={onExport}
-                title="导出当前连接"
+                title={t('exportConnection')}
                 type="button"
             >
                 <Download size={15} />
