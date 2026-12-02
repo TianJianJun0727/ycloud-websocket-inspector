@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useSyncExternalStore, useEffect, useMemo, useRef, useState } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 
 import { t, getLanguage, subscribeLanguage } from '../../i18n/index';
@@ -28,13 +28,22 @@ import { ConnectionSidebar } from './components/ConnectionSidebar';
 import { FrameDetail } from './components/FrameDetail';
 import { FrameToolbar } from './components/FrameToolbar';
 import { InspectorHeader } from './components/InspectorHeader';
-import { SimulationPanel } from './components/SimulationPanel';
+import { SimulationPanel, type SimulationDraft } from './components/SimulationPanel';
 import { collectConnectionDomains, filterConnections, parseConnectionListFilters } from './connection-list-filter';
 import { parseConnectionGroup, parseConnectionListSort, sortConnections } from './connection-list-sort';
 import { createDemoPort } from './demo-port';
 import { buildConnections } from './inspector-helpers';
-import { resolveDarkMode, resolveThemeSeason, type ColorMode, type ThemePreference } from './theme';
-import { VirtualizedFrameTable } from './VirtualizedFrameTable';
+import { DEFAULT_DISPLAY_SETTINGS, DEFAULT_SCAN_INTERVAL_MS, SCAN_INTERVAL_OPTIONS } from './settings';
+import {
+    readColorMode,
+    readThemePreference,
+    subscribeSystemColor,
+    resolveDarkMode,
+    resolveThemeSeason,
+    type ColorMode,
+    type ThemePreference,
+} from './theme';
+import { VirtualizedFrameTable, type FrameNavigation } from './VirtualizedFrameTable';
 
 const LIMITS = FRAME_STORE_LIMITS;
 const demo = new URLSearchParams(location.search).get('demo') === '1';
@@ -61,29 +70,15 @@ const INITIAL_RUNTIME: RuntimeState = {
     disconnected: false,
 };
 const DEFAULT_FILTER: ConnectionFilter = { direction: 'all', search: '' };
-const DEFAULT_HEARTBEAT_MESSAGES = 'ping,pong,heartbeat';
-const DEFAULT_SCAN_INTERVAL_MS = 5000;
 const savedScanIntervalMs = Number(localStorage.getItem('ycloud-ws-scan-interval'));
-const INITIAL_SCAN_INTERVAL_MS = [3000, 5000, 10000, 20000, 30000, 60000, 180000, 300000, 600000].includes(
-    savedScanIntervalMs,
-)
+const INITIAL_SCAN_INTERVAL_MS = SCAN_INTERVAL_OPTIONS.includes(savedScanIntervalMs)
     ? savedScanIntervalMs
     : DEFAULT_SCAN_INTERVAL_MS;
 const DISPLAY_SETTINGS_KEY = 'ycloud-ws-display-settings-v1';
 
-interface StoredDisplaySettings {
-    hideHeartbeat: boolean;
-    heartbeatMessages: string;
-    showMetadata: boolean;
-}
-
 /** 从本地存储安全恢复消息显示设置。 */
-const readDisplaySettings = (): StoredDisplaySettings => {
-    const defaults: StoredDisplaySettings = {
-        hideHeartbeat: false,
-        heartbeatMessages: DEFAULT_HEARTBEAT_MESSAGES,
-        showMetadata: true,
-    };
+const readDisplaySettings = (): typeof DEFAULT_DISPLAY_SETTINGS => {
+    const defaults = DEFAULT_DISPLAY_SETTINGS;
     try {
         const raw = localStorage.getItem(DISPLAY_SETTINGS_KEY);
         if (!raw) return defaults;
@@ -172,6 +167,11 @@ export const App = () => {
     }, [locale]);
     const portRef = useRef<InspectorPort | null>(null);
     const tableRef = useRef<HTMLDivElement | null>(null);
+    const frameNavigation = useRef<FrameNavigation>(null);
+    const detailClose = useRef<HTMLButtonElement>(null);
+    const returnToFrame = useRef<number | null>(null);
+    const focusDetail = useRef(false);
+    const simulationDrafts = useRef(new Map<string, SimulationDraft>());
     const simulationTimeoutRef = useRef<number | null>(null);
     const activeSimulationIdRef = useRef<string | null>(null);
     const [runtime, setRuntime] = useState<RuntimeState>(INITIAL_RUNTIME);
@@ -192,12 +192,13 @@ export const App = () => {
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(() =>
         localStorage.getItem('ycloud-ws-frame-sort-v1') === 'desc' ? 'desc' : 'asc',
     );
-    const [themePreference, setThemePreference] = useState<ThemePreference>('auto');
-    const [season, setSeason] = useState(() => resolveThemeSeason('auto'));
+    const [themePreference, setThemePreference] = useState<ThemePreference>(readThemePreference);
+    const [season, setSeason] = useState(() => resolveThemeSeason(themePreference));
     const [hideHeartbeat, setHideHeartbeat] = useState(INITIAL_DISPLAY_SETTINGS.hideHeartbeat);
     const [heartbeatMessagesText, setHeartbeatMessagesText] = useState(INITIAL_DISPLAY_SETTINGS.heartbeatMessages);
     const [showMetadata, setShowMetadata] = useState(INITIAL_DISPLAY_SETTINGS.showMetadata);
-    const [colorMode, setColorMode] = useState<ColorMode>('system');
+    const [colorMode, setColorMode] = useState<ColorMode>(readColorMode);
+    const dark = useSyncExternalStore(subscribeSystemColor, () => resolveDarkMode(colorMode));
     const [followLatest, setFollowLatest] = useState(true);
     const [copied, setCopied] = useState(false);
     const [simulationOpen, setSimulationOpen] = useState(false);
@@ -252,6 +253,24 @@ export const App = () => {
     );
     const selectedFrame = selectedFrames.find(({ id }) => id === selectedFrameId);
     const selectedConnectionData = connections.find(({ key }) => key === selectedConnection);
+    useEffect(() => {
+        if (!simulationDrafts.current.size) return;
+        const currentKeys = new Set(records.filter((record) => record.status !== 'closed').map((record) => record.key));
+        for (const key of simulationDrafts.current.keys()) {
+            if (!currentKeys.has(key)) simulationDrafts.current.delete(key);
+        }
+    }, [records]);
+    useLayoutEffect(() => {
+        if (selectedFrameId === null && returnToFrame.current !== null) {
+            frameNavigation.current?.focusFrame(returnToFrame.current);
+            returnToFrame.current = null;
+        }
+        if (focusDetail.current && detailClose.current) {
+            detailClose.current.focus();
+            focusDetail.current = false;
+        }
+    }, [selectedFrameId]);
+
     const activeConnections = connections.filter(({ status }) => status !== 'closed');
     const paused = activeConnections.some(({ capturePaused }) => capturePaused);
     const storageError = runtime.diagnostics.find(({ level, source }) => level === 'error' && source === 'storage');
@@ -276,14 +295,12 @@ export const App = () => {
         setThemePreference(value);
         const nextSeason = resolveThemeSeason(value);
         setSeason(nextSeason);
-        document.documentElement.dataset.season = nextSeason;
         localStorage.setItem('ycloud-ws-theme', value);
     }, []);
 
     /** 应用并持久化亮色、暗色或跟随系统的外观偏好。 */
     const chooseColorMode = useCallback((value: ColorMode): void => {
         setColorMode(value);
-        document.documentElement.dataset.colorMode = resolveDarkMode(value) ? 'dark' : 'light';
         localStorage.setItem('ycloud-ws-color-mode', value);
     }, []);
 
@@ -318,18 +335,6 @@ export const App = () => {
     }, [heartbeatMessagesText, hideHeartbeat, showMetadata]);
 
     useEffect(() => {
-        const saved = localStorage.getItem('ycloud-ws-theme');
-        const savedColorMode = localStorage.getItem('ycloud-ws-color-mode');
-        chooseTheme(
-            saved && ['auto', 'spring', 'summer', 'autumn', 'winter'].includes(saved)
-                ? (saved as ThemePreference)
-                : 'auto',
-        );
-        chooseColorMode(
-            savedColorMode && ['system', 'light', 'dark'].includes(savedColorMode)
-                ? (savedColorMode as ColorMode)
-                : 'system',
-        );
         const port = demo ? createDemoPort() : createRuntimePort();
         portRef.current = port;
         if (!port) {
@@ -366,7 +371,7 @@ export const App = () => {
             port.disconnect();
             portRef.current = null;
         };
-    }, [chooseColorMode, chooseTheme]);
+    }, []);
 
     useEffect(() => {
         const now = Date.now();
@@ -380,16 +385,10 @@ export const App = () => {
         return () => window.clearTimeout(timer);
     }, [diagnosticTick, runtime.diagnostics]);
 
-    useEffect(() => {
-        if (colorMode !== 'system') return;
-        const colorScheme = matchMedia('(prefers-color-scheme: dark)');
-        /** 跟随电脑系统主题变化更新界面明暗。 */
-        const syncColorMode = (): void => {
-            document.documentElement.dataset.colorMode = colorScheme.matches ? 'dark' : 'light';
-        };
-        colorScheme.addEventListener('change', syncColorMode);
-        return () => colorScheme.removeEventListener('change', syncColorMode);
-    }, [colorMode]);
+    useLayoutEffect(() => {
+        document.documentElement.dataset.season = season;
+        document.documentElement.dataset.colorMode = dark ? 'dark' : 'light';
+    }, [season, dark]);
 
     useEffect(() => {
         if (themePreference !== 'auto') return;
@@ -397,7 +396,6 @@ export const App = () => {
         const syncSeason = (): void => {
             const nextSeason = resolveThemeSeason('auto');
             setSeason(nextSeason);
-            document.documentElement.dataset.season = nextSeason;
         };
         const timer = window.setInterval(syncSeason, 60 * 60 * 1000);
         document.addEventListener('visibilitychange', syncSeason);
@@ -463,7 +461,9 @@ export const App = () => {
     };
 
     /** 选择消息并打开与该消息绑定的详情面板。 */
-    const selectFrame = (id: number): void => {
+    const selectFrame = (id: number, fromKeyboard = false): void => {
+        focusDetail.current = fromKeyboard;
+        if (fromKeyboard && selectedFrameId === id) detailClose.current?.focus();
         setSimulationOpen(false);
         setSelectedFrameId(id);
     };
@@ -567,6 +567,7 @@ export const App = () => {
                 language={language}
                 locale={locale}
                 colorMode={colorMode}
+                dark={dark}
                 heartbeatMessages={heartbeatMessagesText}
                 hideHeartbeat={hideHeartbeat}
                 preference={themePreference}
@@ -635,6 +636,8 @@ export const App = () => {
                             <VirtualizedFrameTable
                                 key={selectedConnection ?? 'no-connection'}
                                 containerRef={tableRef}
+                                navigationRef={frameNavigation}
+                                hasCapturedFrames={selectedFrames.length > 0}
                                 frames={visibleFrames}
                                 followLatest={followLatest}
                                 selectedConnection={selectedConnection}
@@ -652,6 +655,10 @@ export const App = () => {
                                 <SimulationPanel
                                     key={`${selectedConnectionData.key}-${simulationSessionId}`}
                                     connection={selectedConnectionData}
+                                    initialDraft={simulationDrafts.current.get(selectedConnectionData.key)}
+                                    onDraftChange={(draft) =>
+                                        simulationDrafts.current.set(selectedConnectionData.key, draft)
+                                    }
                                     pending={simulationPending}
                                     result={simulationResult}
                                     onClose={closeSimulator}
@@ -664,7 +671,11 @@ export const App = () => {
                                     formattedPayload={formattedPayload}
                                     frame={selectedFrame}
                                     showMetadata={showMetadata}
-                                    onClose={() => setSelectedFrameId(null)}
+                                    closeButtonRef={detailClose}
+                                    onClose={() => {
+                                        returnToFrame.current = selectedFrame.id;
+                                        setSelectedFrameId(null);
+                                    }}
                                     onCopy={copyPayload}
                                 />
                             ) : null}

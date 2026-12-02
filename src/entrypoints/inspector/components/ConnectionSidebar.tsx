@@ -167,7 +167,7 @@ export const ConnectionSidebar = ({
                     onGroupChange={onGroupChange}
                     onSortChange={onSortChange}
                 />
-                <div className="connection-list" role="listbox" aria-label={t('webSocketConnections')}>
+                <div className="connection-list" role="list" aria-label={t('webSocketConnections')}>
                     {groupConnectionRows(filteredConnections, group, sort).map(
                         ({ connection, groupLabel, showGroupHeader }) => {
                             return (
@@ -177,70 +177,70 @@ export const ConnectionSidebar = ({
                                             <span>{groupLabel}</span>
                                         </div>
                                     )}
-                                    <button
-                                        aria-selected={selectedConnection === connection.key}
-                                        className={`connection-item${selectedConnection === connection.key ? ' is-selected' : ''}`}
-                                        onClick={() => onSelect(connection.key)}
-                                        role="option"
-                                        type="button"
-                                    >
-                                        <span className={`connection-dot status-${connection.status}`} />
-                                        <span className="connection-copy">
-                                            <strong title={connection.url || connection.targetUrl}>
-                                                {displayConnection(connection)}
-                                            </strong>
-                                            <small className="connection-owner-line" title={connection.targetUrl}>
-                                                <span className="connection-domain">
-                                                    {connection.targetType === 'page' ||
-                                                    connection.targetType === 'worker'
-                                                        ? displayDomain(connection.targetUrl)
-                                                        : displayUrl(connection.targetUrl, t('unknownContext'))}
-                                                </span>
-                                                <span className="connection-owner-badges">
-                                                    <span
-                                                        className={`connection-target-badge target-${connection.targetType}`}
-                                                    >
-                                                        {targetTypeLabel(connection.targetType)}
+                                    <div className="connection-row" role="listitem">
+                                        <button
+                                            aria-pressed={selectedConnection === connection.key}
+                                            className={`connection-item${selectedConnection === connection.key ? ' is-selected' : ''}`}
+                                            onClick={() => onSelect(connection.key)}
+                                            type="button"
+                                        >
+                                            <span className={`connection-dot status-${connection.status}`} />
+                                            <span className="connection-copy">
+                                                <strong title={connection.url || connection.targetUrl}>
+                                                    {displayConnection(connection)}
+                                                </strong>
+                                                <small className="connection-owner-line" title={connection.targetUrl}>
+                                                    <span className="connection-domain">
+                                                        {connection.targetType === 'page' ||
+                                                        connection.targetType === 'worker'
+                                                            ? displayDomain(connection.targetUrl)
+                                                            : displayUrl(connection.targetUrl, t('unknownContext'))}
                                                     </span>
-                                                    {(connection.targetType === 'page' ||
-                                                        connection.targetType === 'worker') &&
-                                                        typeof connection.tabId === 'number' && (
-                                                            <span
-                                                                className={`connection-target-badge target-${connection.targetType} connection-tab-id`}
-                                                            >
-                                                                {connection.tabId}
-                                                            </span>
-                                                        )}
-                                                </span>
-                                            </small>
-                                            <small className="connection-status-line">
-                                                {t('countMessages', { count: connection.frameCount ?? 0 })} ·{' '}
-                                                {connectionStateLabel(connection)}
-                                            </small>
-                                            <small className="connection-time">
-                                                {formatConnectionRange(connection)}
-                                            </small>
-                                        </span>
+                                                    <span className="connection-owner-badges">
+                                                        <span
+                                                            className={`connection-target-badge target-${connection.targetType}`}
+                                                        >
+                                                            {targetTypeLabel(connection.targetType)}
+                                                        </span>
+                                                        {(connection.targetType === 'page' ||
+                                                            connection.targetType === 'worker') &&
+                                                            typeof connection.tabId === 'number' && (
+                                                                <span
+                                                                    className={`connection-target-badge target-${connection.targetType} connection-tab-id`}
+                                                                >
+                                                                    {connection.tabId}
+                                                                </span>
+                                                            )}
+                                                    </span>
+                                                </small>
+                                                <small className="connection-status-line">
+                                                    {t('countMessages', { count: connection.frameCount ?? 0 })} ·{' '}
+                                                    {connectionStateLabel(connection)}
+                                                </small>
+                                                <small className="connection-time">
+                                                    {formatConnectionRange(connection)}
+                                                </small>
+                                            </span>
+                                        </button>
                                         {connection.status !== 'closed' && (
-                                            <span
+                                            <button
+                                                type="button"
                                                 className={`mini-switch${!connection.capturePaused ? ' is-on' : ''}`}
-                                                onClick={(event) => {
-                                                    event.stopPropagation();
-                                                    onToggleConnection(connection);
-                                                }}
+                                                onClick={() => onToggleConnection(connection)}
                                                 role="switch"
                                                 aria-checked={!connection.capturePaused}
                                                 aria-label={
-                                                    connection.capturePaused
+                                                    (connection.capturePaused
                                                         ? t('resumeRecording')
-                                                        : t('pauseRecording')
+                                                        : t('pauseRecording')) +
+                                                    ' · ' +
+                                                    displayConnection(connection)
                                                 }
-                                                tabIndex={0}
                                             >
                                                 <span />
-                                            </span>
+                                            </button>
                                         )}
-                                    </button>
+                                    </div>
                                 </Fragment>
                             );
                         },
