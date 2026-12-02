@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { type MessageKey, t } from '../../../i18n/index';
 import type { ConnectionRecord, SimulationAction, SimulationResult } from '../../../types/capture';
 import { targetTypeLabel } from '../inspector-helpers';
+import { InspectorSelect } from './InspectorSelect';
 
 interface SimulationInput {
     action: SimulationAction;
@@ -14,6 +15,8 @@ interface SimulationInput {
 
 interface SimulationPanelProps {
     connection: ConnectionRecord;
+    initialDraft?: SimulationDraft;
+    onDraftChange: (draft: SimulationDraft) => void;
     pending: boolean;
     result: SimulationResult | null;
     onClose: () => void;
@@ -80,17 +83,46 @@ function translateSimulationResult(message: string): string {
     return Object.hasOwn(resultMessages, message) ? t(resultMessages[message as keyof typeof resultMessages]) : message;
 }
 
+export interface SimulationDraft {
+    tab: SimulationTab;
+    payload: string;
+    eventScope: SystemEventScope;
+    eventKind: SystemEventKind;
+    closeCode: number;
+    customCloseReason: string | null;
+    errorPreset: string;
+    customErrorMessage: string | null;
+}
+const emptyDraft: SimulationDraft = {
+    tab: 'receive',
+    payload: '',
+    eventScope: 'client',
+    eventKind: 'close',
+    closeCode: 1000,
+    customCloseReason: null,
+    errorPreset: ERROR_PRESETS.client[0]!.value,
+    customErrorMessage: null,
+};
+
 /** 提供真实发送、模拟接收以及客户端和服务端事件调试。 */
-export const SimulationPanel = ({ connection, pending, result, onClose, onExecute }: SimulationPanelProps) => {
-    const [tab, setTab] = useState<SimulationTab>('receive');
-    const [payload, setPayload] = useState('');
-    const [eventScope, setEventScope] = useState<SystemEventScope>('client');
-    const [eventKind, setEventKind] = useState<SystemEventKind>('close');
-    const [closeCode, setCloseCode] = useState(1000);
-    const [customCloseReason, setCloseReason] = useState<string | null>(null);
+export const SimulationPanel = ({
+    connection,
+    initialDraft,
+    onDraftChange,
+    pending,
+    result,
+    onClose,
+    onExecute,
+}: SimulationPanelProps) => {
+    const [draft, setDraft] = useState(initialDraft ?? emptyDraft);
+    const { tab, payload, eventScope, eventKind, closeCode, customCloseReason, errorPreset, customErrorMessage } =
+        draft;
+    const editDraft = (changes: Partial<SimulationDraft>) => {
+        const next = { ...draft, ...changes };
+        setDraft(next);
+        onDraftChange(next);
+    };
     const closeReason = customCloseReason ?? t(eventScope === 'client' ? 'clientClosed' : 'serverClosed');
-    const [errorPreset, setErrorPreset] = useState(ERROR_PRESETS.client[0]!.value);
-    const [customErrorMessage, setErrorMessage] = useState<string | null>(null);
     const preset = ERROR_PRESETS[eventScope].find((item) => item.value === errorPreset)!;
     const errorMessage = customErrorMessage ?? t(preset.message);
     const [validationError, setValidationError] = useState<MessageKey | null>(null);
@@ -135,17 +167,14 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
 
     /** 切换主功能页签并清理上一次执行反馈。 */
     const chooseTab = (value: SimulationTab): void => {
-        setTab(value);
+        editDraft({ tab: value });
         clearFeedback();
     };
 
     /** 切换事件来源，并加载与来源匹配的默认文案。 */
     const chooseEventScope = (scope: SystemEventScope): void => {
         const preset = ERROR_PRESETS[scope][0]!;
-        setEventScope(scope);
-        setErrorPreset(preset.value);
-        setErrorMessage(null);
-        setCloseReason(null);
+        editDraft({ eventScope: scope, errorPreset: preset.value, customErrorMessage: null, customCloseReason: null });
         clearFeedback();
     };
 
@@ -153,8 +182,7 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
     const chooseErrorPreset = (value: string): void => {
         const preset = ERROR_PRESETS[eventScope].find((item) => item.value === value);
         if (!preset) return;
-        setErrorPreset(value);
-        setErrorMessage(null);
+        editDraft({ errorPreset: value, customErrorMessage: null });
         clearFeedback();
     };
 
@@ -257,16 +285,16 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                             </div>
                             <label className="simulation-field">
                                 <span>{t('eventType')}</span>
-                                <select
+                                <InspectorSelect
                                     value={eventKind}
                                     onChange={(event) => {
-                                        setEventKind(event.target.value as SystemEventKind);
+                                        editDraft({ eventKind: event.target.value as SystemEventKind });
                                         clearFeedback();
                                     }}
                                 >
                                     <option value="close">{t('closeEvent')}</option>
                                     <option value="error">{t('errorEvent')}</option>
-                                </select>
+                                </InspectorSelect>
                             </label>
                             {eventKind === 'close' ? (
                                 <div className="simulation-close-fields">
@@ -276,7 +304,7 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                                             max={4999}
                                             min={1000}
                                             onChange={(event) => {
-                                                setCloseCode(Number(event.target.value));
+                                                editDraft({ closeCode: Number(event.target.value) });
                                                 clearFeedback();
                                             }}
                                             type="number"
@@ -288,7 +316,7 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                                         <input
                                             maxLength={123}
                                             onChange={(event) => {
-                                                setCloseReason(event.target.value);
+                                                editDraft({ customCloseReason: event.target.value });
                                                 clearFeedback();
                                             }}
                                             value={closeReason}
@@ -299,7 +327,7 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                                 <>
                                     <label className="simulation-field">
                                         <span>{t('errorScenario')}</span>
-                                        <select
+                                        <InspectorSelect
                                             value={errorPreset}
                                             onChange={(event) => chooseErrorPreset(event.target.value)}
                                         >
@@ -308,13 +336,13 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                                                     {t(preset.label)}
                                                 </option>
                                             ))}
-                                        </select>
+                                        </InspectorSelect>
                                     </label>
                                     <label className="simulation-field">
                                         <span>{t('errorMessage')}</span>
                                         <input
                                             onChange={(event) => {
-                                                setErrorMessage(event.target.value);
+                                                editDraft({ customErrorMessage: event.target.value });
                                                 clearFeedback();
                                             }}
                                             value={errorMessage}
@@ -328,7 +356,7 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                             <span>{t('messageContent')}</span>
                             <textarea
                                 onChange={(event) => {
-                                    setPayload(event.target.value);
+                                    editDraft({ payload: event.target.value });
                                     clearFeedback();
                                 }}
                                 placeholder={tab === 'send' ? t('sendPlaceholder') : t('receivePlaceholder')}

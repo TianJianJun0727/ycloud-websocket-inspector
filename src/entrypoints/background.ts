@@ -1,3 +1,4 @@
+import { startFirefoxBackground } from '../lib/firefox/background';
 import {
     clearStoredConnection,
     clearStoredFrames,
@@ -116,6 +117,7 @@ const runtimeLiteral = (value: string | number): string => {
     return JSON.stringify(value).replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
 };
 export default defineBackground(() => {
+    if (import.meta.env.FIREFOX) return startFirefoxBackground();
     const PORT_NAME = 'shared-worker-ws-inspector';
     const SOCKET_RUNTIME_BINDING = '__ycloudWebSocketInspectorFrame';
     const { maxFrameCount: MAX_FRAME_COUNT } = FRAME_STORE_LIMITS;

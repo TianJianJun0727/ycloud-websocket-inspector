@@ -1,6 +1,7 @@
 import type { MessageKey } from '../../i18n';
 
-export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
+export type Season = (typeof SEASONS)[number];
 export type ThemePreference = 'auto' | Season;
 export type ColorMode = 'system' | 'light' | 'dark';
 
@@ -11,13 +12,21 @@ export const SEASON_DETAILS: Record<Season, { label: MessageKey; poem: readonly 
     winter: { label: 'winter', poem: ['winterVerse1', 'winterVerse2'] },
 };
 
-export const THEME_OPTIONS: Array<{ value: ThemePreference; label: MessageKey; description: string }> = [
-    { value: 'auto', label: 'automaticSeason', description: '按本地月份流转' },
-    { value: 'spring', label: SEASON_DETAILS.spring.label, description: '三月至五月' },
-    { value: 'summer', label: SEASON_DETAILS.summer.label, description: '六月至八月' },
-    { value: 'autumn', label: SEASON_DETAILS.autumn.label, description: '九月至十一月' },
-    { value: 'winter', label: SEASON_DETAILS.winter.label, description: '十二月至二月' },
-];
+export function readThemePreference(): ThemePreference {
+    const saved = localStorage.getItem('ycloud-ws-theme');
+    return SEASONS.find((season) => season === saved) ?? 'auto';
+}
+
+export function readColorMode(): ColorMode {
+    const saved = localStorage.getItem('ycloud-ws-color-mode');
+    return saved === 'light' || saved === 'dark' ? saved : 'system';
+}
+
+export function subscribeSystemColor(listener: () => void) {
+    const query = matchMedia('(prefers-color-scheme: dark)');
+    query.addEventListener('change', listener);
+    return () => query.removeEventListener('change', listener);
+}
 
 /** 根据电脑本地月份返回当前季节。 */
 export const resolveLocalSeason = (date = new Date()): Season => {

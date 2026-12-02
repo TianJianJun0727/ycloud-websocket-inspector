@@ -1,5 +1,5 @@
 import { Copy, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 
 import { t } from '../../../i18n/index';
 import { formatByteSize } from '../../../lib/frame-utils';
@@ -7,6 +7,7 @@ import type { ConnectionRecord, FrameRecord } from '../../../types/capture';
 import { displayConnection, displayUrl, formatClock, targetTypeLabel } from '../inspector-helpers';
 
 interface FrameDetailProps {
+    closeButtonRef: RefObject<HTMLButtonElement | null>;
     copied: boolean;
     connection?: ConnectionRecord;
     formattedPayload: string;
@@ -44,6 +45,7 @@ const getMetadata = (frame: FrameRecord, connection: ConnectionRecord | undefine
 
 /** 按需展示选中消息，并允许用户手动关闭详情面板。 */
 export const FrameDetail = ({
+    closeButtonRef,
     copied,
     connection,
     formattedPayload,
@@ -55,11 +57,20 @@ export const FrameDetail = ({
     const [tab, setTab] = useState<'payload' | 'raw'>('payload');
 
     return (
-        <aside className="frame-detail">
+        <aside
+            className="frame-detail"
+            onKeyDown={(event) => {
+                if (event.key !== 'Escape') return;
+                event.preventDefault();
+                event.stopPropagation();
+                onClose();
+            }}
+        >
             <section className="detail-section">
                 <div className="detail-heading">
                     <h2>{t('messageDetails')}</h2>
                     <button
+                        ref={closeButtonRef}
                         className="bare-button"
                         onClick={onClose}
                         aria-label={t('closeDetails')}
