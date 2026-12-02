@@ -167,6 +167,14 @@ function startCapture(port: chrome.runtime.Port, site: FirefoxSite, forgetSite: 
             status();
         }
     };
+    const installPageBridge = () =>
+        browser.scripting.executeScript({
+            target: { tabId: site.tabId },
+            world: 'MAIN',
+            injectImmediately: true,
+            func: firefoxRealm,
+            args: [site.origin, site.key, site.publicKey, 'page', 'install'],
+        });
     const execute = async (op: 'poll' | 'stop', c?: Simulate) => {
         let signed;
         if (c) {
@@ -188,12 +196,7 @@ function startCapture(port: chrome.runtime.Port, site: FirefoxSite, forgetSite: 
         if (ended) return;
         let batch = pollResult?.result;
         if (!batch) {
-            const [installed] = await browser.scripting.executeScript({
-                target,
-                world: 'MAIN',
-                func: firefoxRealm,
-                args: [site.origin, site.key, site.publicKey, 'page', 'install'],
-            });
+            const [installed] = await installPageBridge();
             if (ended) return;
             batch = installed?.result;
         }
@@ -206,17 +209,20 @@ function startCapture(port: chrome.runtime.Port, site: FirefoxSite, forgetSite: 
         apply(batch);
     };
     const queue: Simulate[] = [];
+    const reportCaptureError = (error: unknown) => {
+        const message = String(error);
+        if (!ended && notice !== message) {
+            notice = message;
+            status();
+        }
+    };
     const poll = async () => {
         if (busy || ended) return;
         busy = true;
         try {
             await execute('poll', queue.shift());
-        } catch (e) {
-            const message = String(e);
-            if (!ended && notice !== message) {
-                notice = message;
-                status();
-            }
+        } catch (error) {
+            reportCaptureError(error);
         } finally {
             busy = false;
         }
@@ -278,12 +284,14 @@ function startCapture(port: chrome.runtime.Port, site: FirefoxSite, forgetSite: 
         }
     };
     const sourceNavigated = (id: number, change: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) => {
-        if (
-            id === site.tabId &&
-            (change.url || change.status === 'complete') &&
-            (!tab.url || new URL(tab.url).origin !== site.origin)
-        )
+        if (id !== site.tabId) return;
+        if ((change.url || change.status === 'complete') && (!tab.url || new URL(tab.url).origin !== site.origin)) {
             sourceClosed(id);
+        } else if (change.status === 'loading') {
+            // Install during navigation, before a module creates its first socket.
+            // A superseded document may disappear. The normal poll verifies the current document.
+            void installPageBridge().catch(reportCaptureError);
+        }
     };
     chrome.tabs.onUpdated.addListener(sourceNavigated);
     chrome.tabs.onRemoved.addListener(sourceClosed);

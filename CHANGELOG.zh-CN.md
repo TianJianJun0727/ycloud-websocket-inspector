@@ -6,6 +6,8 @@
 
 ## 尚未发布
 
+- Firefox 在被调试标签页开始加载时安装页面监听，改善刷新期间的早期建连抓包。新增 Deno 回显测试页，可同时检查页面、Dedicated Worker 与 SharedWorker 的收发和重连。
+
 - 新增 Firefox 桌面版。在业务标签页点击工具栏图标，授权当前站点后，可查看页面、Dedicated Worker 和 SharedWorker 新连接的双向文本消息。模拟面板支持真实发送、真实关闭，以及向应用监听器分发接收、错误和关闭事件。
 - Firefox 抓包数据保存在会话内存中。Worker 需要在调试期间加载可监听的同源 HTTP(S) 脚本。当前覆盖范围不含已经运行且未安装监听的 Worker、Blob Worker 和二进制帧。[Firefox 安装与抓包范围](README.md#firefox-本地验证版)
 

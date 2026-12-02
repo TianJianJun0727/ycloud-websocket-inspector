@@ -36,6 +36,8 @@ test('same-URL sockets, signed actions and teardown stay isolated to one capture
         invoke('install');
         const a = new scope.WebSocket(),
             b = new scope.WebSocket();
+        // A navigation notification can race the polling fallback on the same document.
+        expect(invoke('install').events).toEqual([]);
         const { events } = invoke('poll');
         expect(events).toHaveLength(2);
         expect(events[0].requestId).not.toEqual(events[1].requestId);

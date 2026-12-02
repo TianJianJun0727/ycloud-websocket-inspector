@@ -75,6 +75,12 @@ Firefox 的帧在 Inspector 会话内保存在内存中，最多保留 10,000 �
 
     bun test tests/*.test.mjs
 
+从仓库根目录启动 Deno 回显服务：
+
+    deno run --allow-net=127.0.0.1:52564 --allow-read=tests/deno tests/deno/server.js
+
+打开 [本地 WebSocket 测试页](http://127.0.0.1:52564/)，先从工具栏打开 Inspector，再点击「建立三类连接」。向三个连接发送同一条消息，可以在页面和 Inspector 中核对回显。模拟接收只应出现在应用侧，真实发送应出现在[服务端记录](http://127.0.0.1:52564/events)中。在六个标签页中分别建立连接后轮流刷新，每次刷新会得到新的页面和 Dedicated Worker 连接 ID，共享的连接 ID 应保持一致。
+
 也可以通过 inspector.html?demo=1 打开不连接调试器的 UI 演示模式。演示模式只用于
 视觉验证；实际捕获能力必须在加载扩展后，以真实页面或 Worker WebSocket 进行验证。
 

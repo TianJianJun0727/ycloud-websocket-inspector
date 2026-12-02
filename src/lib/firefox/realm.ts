@@ -237,6 +237,7 @@ export function firefoxRealm(
             return null;
         }
         if (type !== 'page') return null;
+        if (op === 'install') return { targetId, events: [], results: [], dropped: 0 };
         lastPoll = Date.now();
         channel.postMessage({ ping: true });
         if (c && !verifier)

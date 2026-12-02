@@ -6,6 +6,8 @@ Dates refer to commits in this repository. The extension version was reset from 
 
 ## Unreleased
 
+- Firefox now starts the page listener when the inspected tab begins loading. A local Deno echo page exercises connections opened during reload alongside Dedicated Worker and SharedWorker traffic.
+
 - Added a Firefox desktop build. Open the Inspector from the toolbar to grant access to the current site and inspect text messages on new page, Dedicated Worker and SharedWorker connections. The simulator can send a real message, close a real connection, or dispatch a receive, error or close event to application listeners.
 - Firefox capture runs in session memory. A Worker must load an eligible same-origin HTTP(S) script during the session. Existing uninstrumented Workers, Blob Workers and binary frames are outside this version’s coverage. [Firefox setup and capture limits](README.md#firefox-本地验证版)
 
