@@ -4,6 +4,71 @@ Dates refer to commits in this repository. The extension version was reset from 
 
 日期取自对应版本的 Git 提交。2026 年 9 月 3 日，扩展版本号从 0.6.6 重置为 0.0.1。重置前的开发版本使用带 `legacy/` 前缀的标签。
 
+## 0.0.6 · 2026-12-02
+
+<details>
+<summary>English</summary>
+
+The Inspector now runs on Svelte 5 with shadcn-svelte controls. The WXT storage layer migrates existing preferences and only writes changes you make. Seasonal verses now come from each language’s own poetry.
+
+</details>
+
+<details>
+<summary>简体中文</summary>
+
+Inspector 迁移到 Svelte 5 和 shadcn-svelte。WXT 存储层会迁移已有偏好，只在修改后保存。四季诗句选自各语种原作。
+
+</details>
+
+<details>
+<summary>繁體中文</summary>
+
+Inspector 已改用 Svelte 5 與 shadcn-svelte。WXT 儲存層會移轉既有偏好，僅在修改後儲存。四季詩句選自各語言的原作。
+
+</details>
+
+<details>
+<summary>日本語</summary>
+
+Inspector を Svelte 5 と shadcn-svelte に移行しました。既存の設定は WXT ストレージに引き継ぎ、変更時に保存します。季節ごとに各言語の詩を表示します。
+
+</details>
+
+<details>
+<summary>한국어</summary>
+
+Inspector를 Svelte 5와 shadcn-svelte로 전환했습니다. 기존 설정을 WXT 저장소로 옮기고 변경한 값만 저장합니다. 계절마다 각 언어의 시를 보여 줍니다.
+
+</details>
+
+<details>
+<summary>Deutsch</summary>
+
+Der Inspector nutzt jetzt Svelte 5 und shadcn-svelte. Bestehende Einstellungen werden in den WXT-Speicher übernommen und nur bei Änderungen gespeichert. Die Jahreszeitenverse stammen aus der jeweiligen Sprachtradition.
+
+</details>
+
+<details>
+<summary>Español</summary>
+
+El Inspector utiliza Svelte 5 y shadcn-svelte. Las preferencias existentes se migran al almacenamiento de WXT y se guardan al modificarlas. Los versos de cada estación proceden de la poesía de cada idioma.
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+L’Inspector utilise désormais Svelte 5 et shadcn-svelte. Les préférences existantes sont reprises dans le stockage WXT et enregistrées lors des modifications. Les vers de saison sont issus de la poésie de chaque langue.
+
+</details>
+
+<details>
+<summary>Português (Brasil)</summary>
+
+O Inspector passou a usar Svelte 5 e shadcn-svelte. As preferências existentes são migradas para o armazenamento do WXT e salvas quando alteradas. Os versos de cada estação vêm da tradição poética de cada idioma.
+
+</details>
+
 ## 0.0.5 · 2026-12-02
 
 <details>
