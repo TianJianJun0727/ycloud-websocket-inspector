@@ -2,6 +2,8 @@
 
 用于本地监听普通页面、Web Worker 与 SharedWorker WebSocket 消息的 Chrome 扩展。调试期间在目标运行环境登记连接实例，供抓包记录与模拟操作对应。抓包不改变业务消息传递或业务页面存储，捕获记录只保存在扩展自身的 IndexedDB。
 
+[中文更新日志](CHANGELOG.zh-CN.md) · [English changelog](CHANGELOG.md)
+
 ## 本地安装
 
 1. 打开 Chrome 的扩展程序页面：chrome://extensions。
