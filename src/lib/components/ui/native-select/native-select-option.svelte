@@ -1,0 +1,14 @@
+<script lang="ts">
+    import type { HTMLOptionAttributes } from 'svelte/elements';
+
+    let {
+        ref = $bindable(null),
+        class: className,
+        children,
+        ...restProps
+    }: HTMLOptionAttributes & { ref?: HTMLOptionElement | null } = $props();
+</script>
+
+<option bind:this={ref} data-slot="native-select-option" class={className} {...restProps}>
+    {@render children?.()}
+</option>

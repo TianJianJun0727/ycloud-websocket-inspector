@@ -24,6 +24,8 @@ Users can clear captured messages from the debugger. Removing the extension or c
 
 ### Permissions
 
+On both browsers, the `storage` permission saves preferences such as language, theme, and filters in local extension storage.
+
 On Chromium, the `debugger` permission connects to eligible debugging targets and the `tabs` permission associates connections with their tabs and domains.
 
 On Firefox, clicking the toolbar action requests access to the selected site. While the Inspector is open, scripting and web request permissions let it observe the selected document and instrument eligible same-origin Worker scripts. Captured text and connection metadata are held in session memory. Choosing Send or Close in the simulator acts on the selected WebSocket and its original server.
@@ -57,6 +59,8 @@ YCloud WebSocket 调试器是一款开发者工具。仅当用户主动打开调
 用户可以在调试器中清除已捕获的消息。移除扩展或清除其浏览器存储后，本地保存的扩展数据也会被删除。
 
 ### 权限
+
+两个浏览器版本都使用 `storage` 权限，将语言、主题、筛选等偏好保存在扩展的本地存储中。
 
 Chromium 版使用 `debugger` 权限连接调试目标，并通过 `tabs` 权限将连接与所属标签页和域名关联。
 

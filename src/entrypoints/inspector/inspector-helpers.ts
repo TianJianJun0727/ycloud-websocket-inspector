@@ -1,6 +1,5 @@
 import dayjs from 'dayjs';
 
-import { t } from '../../i18n/index';
 import type {
     CaptureTarget,
     ConnectionRecord,
@@ -8,6 +7,7 @@ import type {
     SocketRecord,
     WebSocketTargetType,
 } from '../../types/capture';
+import { t } from './language';
 
 /** 将数值限制在给定闭区间内。 */
 export const clamp = (value: number, minimum: number, maximum: number): number =>

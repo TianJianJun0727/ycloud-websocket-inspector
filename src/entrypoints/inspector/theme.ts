@@ -12,13 +12,11 @@ export const SEASON_DETAILS: Record<Season, { label: MessageKey; poem: readonly 
     winter: { label: 'winter', poem: ['winterVerse1', 'winterVerse2'] },
 };
 
-export function readThemePreference(): ThemePreference {
-    const saved = localStorage.getItem('ycloud-ws-theme');
+export function readThemePreference(saved?: string): ThemePreference {
     return SEASONS.find((season) => season === saved) ?? 'auto';
 }
 
-export function readColorMode(): ColorMode {
-    const saved = localStorage.getItem('ycloud-ws-color-mode');
+export function readColorMode(saved?: string): ColorMode {
     return saved === 'light' || saved === 'dark' ? saved : 'system';
 }
 

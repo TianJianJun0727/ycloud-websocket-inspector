@@ -1,4 +1,8 @@
+import { browser } from 'wxt/browser';
+
 import { i18n, type GeneratedI18nStructure } from '#i18n';
+
+import { readLanguagePreference, savePreference, watchLanguagePreference } from '../lib/preferences';
 
 type Key = Exclude<keyof GeneratedI18nStructure, `@@${string}`>;
 type NamedKey = {
@@ -8,7 +12,7 @@ export type MessageKey = Exclude<Key, NamedKey>;
 type Values<K extends NamedKey> = Record<GeneratedI18nStructure[K]['namedSubstitutions'][number], string | number>;
 type Catalog = Record<Key, { message: string }>;
 
-const native = globalThis.chrome?.i18n ? i18n : undefined;
+const native = browser?.i18n ? i18n : undefined;
 
 export const languages = {
     en: 'English',
@@ -23,7 +27,6 @@ export const languages = {
 } as const;
 export type Locale = keyof typeof languages;
 export type LanguagePreference = 'auto' | Locale;
-const storageKey = 'ycloud-ws-language';
 const listeners = new Set<() => void>();
 
 export function resolveLocale(preferences: readonly string[]): Locale {
@@ -41,14 +44,13 @@ export function resolveLocale(preferences: readonly string[]): Locale {
     return 'en';
 }
 
-function readLanguage() {
-    const stored = globalThis.localStorage?.getItem(storageKey);
+function resolveLanguage(stored: string | null) {
     const preference: LanguagePreference = stored && Object.hasOwn(languages, stored) ? (stored as Locale) : 'auto';
     const locale = preference === 'auto' ? resolveLocale(globalThis.navigator?.languages ?? []) : preference;
     return { preference, locale, collator: new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }) };
 }
 
-let current = readLanguage();
+let current = resolveLanguage(null);
 let catalog: Catalog | undefined;
 let loadedLocale: Locale | undefined;
 let revision = 0;
@@ -58,7 +60,7 @@ export const getLanguage = () => current;
 // read the same packaged messages that the WXT module generates for the manifest.
 export async function refreshLanguage() {
     const request = ++revision;
-    const next = readLanguage();
+    const next = resolveLanguage(await readLanguagePreference());
     if (next.locale === loadedLocale && next.preference === current.preference) return;
     let nextCatalog: Catalog | undefined;
     if (native?.t('catalogLocale') !== next.locale) {
@@ -77,27 +79,27 @@ export async function refreshLanguage() {
     for (const listener of listeners) listener();
 }
 
-function onStorage(event: StorageEvent) {
-    if (event.key === storageKey || event.key === null) void refreshLanguage();
-}
+let unwatch: (() => void) | undefined;
 export function subscribeLanguage(listener: () => void) {
+    if (!listeners.size) {
+        unwatch = watchLanguagePreference(refreshLanguage);
+        window.addEventListener('languagechange', refreshLanguage);
+    }
     listeners.add(listener);
-    window.addEventListener('languagechange', refreshLanguage);
-    window.addEventListener('storage', onStorage);
     void refreshLanguage();
     return () => {
         listeners.delete(listener);
         if (!listeners.size) {
+            unwatch?.();
             window.removeEventListener('languagechange', refreshLanguage);
-            window.removeEventListener('storage', onStorage);
         }
     };
 }
-export function setLanguage(value: string) {
-    if (value === 'auto') localStorage.removeItem(storageKey);
-    else if (Object.hasOwn(languages, value)) localStorage.setItem(storageKey, value);
-    else return;
-    return refreshLanguage();
+
+export async function setLanguage(value: string) {
+    if (value !== 'auto' && !Object.hasOwn(languages, value)) return;
+    await savePreference('language', value);
+    await refreshLanguage();
 }
 
 type TranslationArgs = [MessageKey] | { [K in NamedKey]: [K, Values<K>] }[NamedKey];

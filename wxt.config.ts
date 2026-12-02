@@ -6,7 +6,7 @@ import packageJson from './package.json';
 export default defineConfig({
     srcDir: 'src',
     manifestVersion: 3,
-    modules: ['@wxt-dev/module-react', '@wxt-dev/i18n/module'],
+    modules: ['@wxt-dev/module-svelte', '@wxt-dev/i18n/module'],
     manifest: ({ browser }) => ({
         name: '__MSG_extensionName__',
         version: packageJson.version,
@@ -16,6 +16,7 @@ export default defineConfig({
             ? {
                   permissions: [
                       'activeTab',
+                      'storage',
                       'scripting',
                       'webRequest',
                       'webRequestBlocking',
@@ -30,7 +31,7 @@ export default defineConfig({
                       },
                   },
               }
-            : { minimum_chrome_version: '125', permissions: ['debugger', 'tabs'] }),
+            : { minimum_chrome_version: '125', permissions: ['debugger', 'tabs', 'storage'] }),
         action: {
             default_title: '__MSG_actionTitle__',
             default_icon: {

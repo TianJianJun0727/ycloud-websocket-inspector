@@ -527,16 +527,10 @@ button {
 .appearance-choice svg {
     flex: none;
 }
-.appearance-choice input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-}
 .appearance-choice:hover {
     color: var(--text);
 }
-.appearance-choice:has(input:checked) {
+.appearance-choice[aria-checked='true'] {
     background: var(--surface-solid);
     box-shadow:
         0 0 0 1px var(--border),
@@ -556,7 +550,7 @@ button {
 .season-choice:hover {
     border-color: var(--accent);
 }
-.season-choice:has(input:checked) {
+.season-choice[aria-checked='true'] {
     border-color: var(--accent);
     background: var(--accent-soft);
     box-shadow: inset 0 0 0 1px var(--accent);
@@ -583,7 +577,7 @@ button {
     color: var(--on-accent);
     background: var(--accent);
 }
-.settings-popover input[type='checkbox'] {
+.settings-popover [data-slot='checkbox'] {
     display: inline-grid;
     flex: 0 0 auto;
     width: 14px;
@@ -596,7 +590,7 @@ button {
     background: color-mix(in srgb, var(--surface-solid) 92%, var(--accent-soft));
     cursor: pointer;
 }
-.settings-popover input[type='checkbox']::before {
+.settings-popover [data-slot='checkbox']::before {
     width: 8px;
     height: 8px;
     background: var(--on-accent);
@@ -605,14 +599,14 @@ button {
     transform: scale(0);
     transition: transform 100ms ease-out;
 }
-.settings-popover input[type='checkbox']:checked {
+.settings-popover [data-slot='checkbox'][aria-checked='true'] {
     border-color: var(--accent);
     background: var(--accent);
 }
-.settings-popover input[type='checkbox']:checked::before {
+.settings-popover [data-slot='checkbox'][aria-checked='true']::before {
     transform: scale(1);
 }
-.settings-popover input[type='checkbox']:focus-visible {
+.settings-popover [data-slot='checkbox']:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
     outline-offset: 2px;
 }
@@ -691,7 +685,7 @@ button {
     min-width: 0;
     overflow-x: hidden;
 }
-.workspace > [data-panel] {
+.workspace > [data-pane] {
     min-width: 0 !important;
     max-width: 100% !important;
     overflow: hidden !important;
@@ -714,7 +708,7 @@ button {
     transition: background 0.15s;
 }
 .panel-resizer:hover::after,
-.panel-resizer[data-resize-handle-active]::after {
+.panel-resizer[data-active]::after {
     background: var(--accent);
 }
 .connection-sidebar,
@@ -1999,7 +1993,7 @@ button {
 }
 
 :root :is(button, a, select, textarea, input, [role='separator']):focus-visible,
-.appearance-choice:has(input:focus-visible),
+.appearance-choice:focus-visible,
 .check-control input:focus-visible + span,
 .toggle-control input:focus-visible + span {
     outline: 2px solid var(--accent);

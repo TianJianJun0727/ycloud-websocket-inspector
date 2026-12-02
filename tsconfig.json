@@ -1,7 +1,6 @@
 {
     "extends": "./.wxt/tsconfig.json",
     "compilerOptions": {
-        "jsx": "react-jsx",
         "useUnknownInCatchVariables": false,
         "types": ["chrome"]
     }

@@ -1,3 +1,5 @@
+import { browser } from 'wxt/browser';
+
 import type { ConnectionRecord, FrameRecord, InspectorCommand, InspectorMessage } from '../../types/capture';
 import { buildFrameRecord } from '../frame-utils';
 import { firefoxRealm, pollFirefoxRealm, type RealmBatch, type RealmEvent, type Simulate } from './realm';
@@ -293,12 +295,12 @@ function startCapture(port: chrome.runtime.Port, site: FirefoxSite, forgetSite: 
             void installPageBridge().catch(reportCaptureError);
         }
     };
-    chrome.tabs.onUpdated.addListener(sourceNavigated);
-    chrome.tabs.onRemoved.addListener(sourceClosed);
+    browser.tabs.onUpdated.addListener(sourceNavigated);
+    browser.tabs.onRemoved.addListener(sourceClosed);
     const cleanup = () => {
         if (ended) return;
-        chrome.tabs.onRemoved.removeListener(sourceClosed);
-        chrome.tabs.onUpdated.removeListener(sourceNavigated);
+        browser.tabs.onRemoved.removeListener(sourceClosed);
+        browser.tabs.onUpdated.removeListener(sourceNavigated);
         ended = true;
         clearInterval(timer);
         endFilter();
@@ -314,7 +316,7 @@ function startCapture(port: chrome.runtime.Port, site: FirefoxSite, forgetSite: 
 
 export function startFirefoxBackground() {
     const sessions = new Map<number, FirefoxSite>();
-    chrome.action.onClicked.addListener(async (tab) => {
+    browser.action.onClicked.addListener(async (tab) => {
         if (!tab.id || !tab.url || !/^https?:\/\//.test(tab.url)) return;
         const url = new URL(tab.url);
         const permission = { origins: [url.protocol + '//' + url.hostname + '/*'] };
@@ -335,14 +337,17 @@ export function startFirefoxBackground() {
             signingKey: keys.privateKey,
             publicKey: await crypto.subtle.exportKey('jwk', keys.publicKey),
         });
-        await browser.tabs.update(inspector.id, { url: chrome.runtime.getURL('inspector.html') });
+        await browser.tabs.update(inspector.id, { url: browser.runtime.getURL('/inspector.html') });
     });
-    chrome.tabs.onRemoved.addListener((id) => {
+    browser.tabs.onRemoved.addListener((id) => {
         sessions.delete(id);
         for (const [inspector, site] of sessions) if (site.tabId === id) sessions.delete(inspector);
     });
-    chrome.runtime.onConnect.addListener((port) => {
-        if (port.name !== 'shared-worker-ws-inspector' || port.sender?.url !== chrome.runtime.getURL('inspector.html'))
+    browser.runtime.onConnect.addListener((port) => {
+        if (
+            port.name !== 'shared-worker-ws-inspector' ||
+            port.sender?.url !== browser.runtime.getURL('/inspector.html')
+        )
             return;
         const inspectorId = port.sender.tab?.id ?? -1;
         const site = sessions.get(inspectorId);

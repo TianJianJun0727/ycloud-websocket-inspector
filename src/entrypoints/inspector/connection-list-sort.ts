@@ -1,5 +1,5 @@
-import { getLanguage } from '../../i18n';
 import type { ConnectionRecord, WebSocketTargetType } from '../../types/capture';
+import { getLanguage } from './language';
 
 export type ConnectionSortField = 'time' | 'type' | 'tab' | 'name' | 'frameCount';
 export type ConnectionSortDirection = 'asc' | 'desc';
