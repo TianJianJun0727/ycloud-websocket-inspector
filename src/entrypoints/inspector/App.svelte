@@ -378,28 +378,34 @@
         const nextOrder = sortOrder === 'asc' ? 'desc' : 'asc';
         sortOrder = nextOrder;
     };
-    const exportFrames = (): void => {
+    const exportFrames = (format: 'json' | 'ndjson'): void => {
+        if (!visibleFrames.length) return;
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(
-            new Blob(
-                [
-                    JSON.stringify(
-                        {
-                            exportedAt: new Date().toISOString(),
-                            generation: runtime.generation,
-                            connection: selectedConnectionData,
-                            directionFilter: activeFilter.direction,
-                            search: activeFilter.search,
-                            frames: filteredFrames,
-                        },
-                        null,
-                        2,
-                    ),
-                ],
-                { type: 'application/json' },
-            ),
-        );
-        link.download = `websocket-frames-${Date.now()}.json`;
+        const file =
+            format === 'ndjson'
+                ? new Blob(
+                      visibleFrames.map((frame) => JSON.stringify(frame) + '\n'),
+                      { type: 'application/x-ndjson' },
+                  )
+                : new Blob(
+                      [
+                          JSON.stringify(
+                              {
+                                  exportedAt: new Date().toISOString(),
+                                  generation: runtime.generation,
+                                  connection: selectedConnectionData,
+                                  directionFilter: activeFilter.direction,
+                                  search: activeFilter.search,
+                                  frames: visibleFrames,
+                              },
+                              null,
+                              2,
+                          ),
+                      ],
+                      { type: 'application/json' },
+                  );
+        link.href = URL.createObjectURL(file);
+        link.download = `websocket-frames-${Date.now()}.${format}`;
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     };
@@ -560,6 +566,11 @@
                                 {storageError}
                                 onClear={clearSelectedConnection}
                                 onExport={exportFrames}
+                                matchingFrameCount={visibleFrames.length}
+                                onResetFilter={() => {
+                                    if (selectedConnection)
+                                        filters = { ...filters, [selectedConnection]: DEFAULT_FILTER };
+                                }}
                                 onFilterChange={updateFilter}
                                 onFollowLatestChange={(value) => (followLatest = value)}
                                 onOpenSimulator={openSimulator}

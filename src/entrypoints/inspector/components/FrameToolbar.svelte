@@ -1,8 +1,20 @@
 <script lang="ts">
+    import ConnectionAddresses from './ConnectionAddresses.svelte';
+    import * as Popover from '@/lib/components/ui/popover';
     import { Label } from '@/lib/components/ui/label';
     import { Input } from '@/lib/components/ui/input';
     import { Button } from '@/lib/components/ui/button';
-    import { ArrowDown, ArrowUp, Download, FlaskConical, ListEnd, Search, Trash2 } from '@lucide/svelte';
+    import {
+        ArrowDown,
+        ArrowUp,
+        ChevronDown,
+        X,
+        Download,
+        FlaskConical,
+        ListEnd,
+        Search,
+        Trash2,
+    } from '@lucide/svelte';
 
     import { type MessageKey, t } from '../language';
     import type { CaptureDiagnostic, ConnectionFilter, ConnectionRecord } from '../../../types/capture';
@@ -18,7 +30,9 @@
         selectedFrameCount: number;
         storageError?: CaptureDiagnostic;
         onClear: () => void;
-        onExport: () => void;
+        onExport: (format: 'json' | 'ndjson') => void;
+        matchingFrameCount: number;
+        onResetFilter: () => void;
         onFilterChange: <Key extends keyof ConnectionFilter>(name: Key, value: ConnectionFilter[Key]) => void;
         onFollowLatestChange: (value: boolean) => void;
         onOpenSimulator: () => void;
@@ -42,21 +56,49 @@
         storageError,
         onClear,
         onExport,
+        matchingFrameCount,
+        onResetFilter,
         onFilterChange,
         onFollowLatestChange,
         onOpenSimulator,
     }: FrameToolbarProps = $props();
+    let searchInput = $state<HTMLInputElement | null>(null);
+    let exportOpen = $state(false);
+    const filtering = $derived(Boolean(activeFilter.search) || activeFilter.direction !== 'all');
+    function searchShortcut(event: KeyboardEvent) {
+        if (
+            !selectedConnection ||
+            event.isComposing ||
+            event.defaultPrevented ||
+            event.altKey ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.key !== '/'
+        )
+            return;
+        if (!(event.target instanceof Element) || !event.target.closest('tr[data-frame-id], .connection-item')) return;
+        event.preventDefault();
+        searchInput?.focus();
+    }
 </script>
+
+<svelte:window onkeydown={searchShortcut} />
 
 <div class="frame-toolbar">
     <div class="frame-summary">
         <strong title={selectedConnectionData?.url || selectedConnectionData?.targetUrl}>
             {selectedConnectionData ? displayConnection(selectedConnectionData) : t('noConnection')}
         </strong>
+        {#if selectedConnectionData && (selectedConnectionData.url || selectedConnectionData.targetUrl)}{#key selectedConnectionData.key}<ConnectionAddresses
+                    connection={selectedConnectionData}
+                />{/key}{/if}
         {#if selectedConnectionData && (selectedConnectionData.targetType === 'page' || selectedConnectionData.targetType === 'worker') && typeof selectedConnectionData.tabId === 'number'}<span
                 class={`connection-target-badge target-${selectedConnectionData.targetType} frame-tab-id`}
             >
                 {selectedConnectionData.tabId}
+            </span>{/if}
+        {#if filtering}<span class="result-count" title={t('matchingFrames')} aria-label={t('matchingFrames')}>
+                {matchingFrameCount} / {selectedFrameCount}
             </span>{/if}
         <span class={`frame-connection-status${disconnected || storageError || captureError ? ' is-error' : ''}`}>
             <span
@@ -89,12 +131,33 @@
             <Label class="search-field">
                 <Search size={15} />
                 <Input
+                    bind:ref={searchInput}
+                    aria-label={t('searchMessages')}
+                    title={t('searchMessages') + ' (/)'}
+                    onkeydown={(event) => {
+                        if (event.key === 'Escape' && filtering && !event.isComposing) {
+                            event.preventDefault();
+                            onResetFilter();
+                        }
+                    }}
                     disabled={!selectedConnection}
                     oninput={(event) => onFilterChange('search', event.currentTarget.value)}
                     placeholder={t('searchMessages')}
                     value={activeFilter.search}
                 />
             </Label>
+            {#if filtering}<Button
+                    type="button"
+                    class="bare-button"
+                    aria-label={t('resetMessageFilters')}
+                    title={t('resetMessageFilters')}
+                    onclick={() => {
+                        onResetFilter();
+                        searchInput?.focus();
+                    }}
+                >
+                    <X size={14} />
+                </Button>{/if}
             <div class="segmented-control">
                 {#each DIRECTIONS as { value, label, icon: Icon } (value)}<Button
                         class={activeFilter.direction === value ? 'is-active' : ''}
@@ -141,16 +204,42 @@
         >
             <Trash2 size={15} />
         </Button>
-        <Button
-            aria-label={t('exportConnection')}
-            class="icon-button compact"
-            data-tooltip={t('exportMessages')}
-            disabled={!selectedConnection || selectedFrameCount === 0}
-            onclick={onExport}
-            title={t('exportConnection')}
-            type="button"
-        >
-            <Download size={15} />
-        </Button>
+        <div class="frame-action export-actions">
+            <Button
+                aria-label={t('exportConnection')}
+                class="icon-button compact"
+                data-tooltip={t('exportMessages')}
+                disabled={!matchingFrameCount}
+                onclick={() => onExport('json')}
+                title={t('exportConnection')}
+                type="button"
+            >
+                <Download size={15} />
+            </Button>
+            <Popover.Root bind:open={exportOpen}>
+                <Popover.Trigger
+                    disabled={!matchingFrameCount}
+                    class="icon-button compact export-choice"
+                    aria-label={t('exportFormat')}
+                    title={t('exportFormat')}
+                >
+                    <ChevronDown size={12} />
+                </Popover.Trigger>
+                <Popover.Content class="frame-action-popover export-menu" aria-label={t('exportFormat')}>
+                    {#each ['json', 'ndjson'] as const as format}
+                        <Button
+                            type="button"
+                            disabled={!matchingFrameCount}
+                            onclick={() => {
+                                exportOpen = false;
+                                onExport(format);
+                            }}
+                        >
+                            {format.toUpperCase()}
+                        </Button>
+                    {/each}
+                </Popover.Content>
+            </Popover.Root>
+        </div>
     </div>
 </div>

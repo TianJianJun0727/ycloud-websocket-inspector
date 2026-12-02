@@ -210,5 +210,12 @@
     "text": "テキスト",
     "webWorker": "Web Worker",
     "sharedWorker": "SharedWorker",
-    "catalogLocale": "ja"
+    "catalogLocale": "ja",
+    "connectionAddresses": "接続先の情報",
+    "socketAddress": "WebSocket URL",
+    "contextAddress": "接続元の URL",
+    "copyFailed": "アドレスをコピーできませんでした",
+    "matchingFrames": "一致したメッセージ",
+    "resetMessageFilters": "メッセージの絞り込みを解除",
+    "exportFormat": "エクスポート形式"
 }

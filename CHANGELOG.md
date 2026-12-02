@@ -4,6 +4,71 @@ Dates refer to commits in this repository. The extension version was reset from 
 
 日期取自对应版本的 Git 提交。2026 年 9 月 3 日，扩展版本号从 0.6.6 重置为 0.0.1。重置前的开发版本使用带 `legacy/` 前缀的标签。
 
+## 0.0.7 · 2026-12-02
+
+<details>
+<summary>English</summary>
+
+Use / from a connection or message row to search. See how many messages match and clear filters with Escape. Inspect and copy both connection addresses. Export filtered frames in display order as JSON or NDJSON.
+
+</details>
+
+<details>
+<summary>简体中文</summary>
+
+在连接或消息行按 / 可搜索，查看匹配数量，按 Esc 清除消息筛选。可查看并复制完整的 WebSocket 地址与来源地址。按列表顺序导出筛选结果，支持 JSON 和 NDJSON。
+
+</details>
+
+<details>
+<summary>繁體中文</summary>
+
+在連線或訊息列按 / 即可搜尋並查看符合筆數，按 Esc 清除篩選。可查看並複製完整的 WebSocket 位址與來源位址，並依顯示順序將結果匯出為 JSON 或 NDJSON。
+
+</details>
+
+<details>
+<summary>日本語</summary>
+
+接続またはメッセージの行で / を押すと検索でき、一致件数を確認できます。Esc で絞り込みを解除します。WebSocket と接続元の URL を確認・コピーでき、絞り込んだメッセージを表示順で JSON または NDJSON に書き出せます。
+
+</details>
+
+<details>
+<summary>한국어</summary>
+
+연결이나 메시지 행에서 / 키로 검색하고 일치하는 메시지 수를 확인하세요. Esc 키로 필터를 초기화할 수 있습니다. WebSocket 주소와 연결을 만든 페이지 또는 워커 주소를 복사하고, 검색 결과를 표시 순서대로 JSON이나 NDJSON으로 내보낼 수 있습니다.
+
+</details>
+
+<details>
+<summary>Deutsch</summary>
+
+Mit / in einer Verbindungs- oder Nachrichtenzeile suchen, Treffer zählen und mit Esc die Filter zurücksetzen. WebSocket- und Kontextadresse lassen sich anzeigen und kopieren. Gefilterte Nachrichten können in Anzeigereihenfolge als JSON oder NDJSON exportiert werden.
+
+</details>
+
+<details>
+<summary>Español</summary>
+
+Pulsa / en una conexión o mensaje para buscar y ver el número de coincidencias. Esc restablece los filtros. Consulta y copia las direcciones del WebSocket y de su contexto. Exporta los resultados en el orden visible como JSON o NDJSON.
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+Appuyez sur / depuis une connexion ou un message pour rechercher et afficher le nombre de résultats. Échap efface les filtres. Consultez et copiez les adresses du WebSocket et de son contexte. Exportez les résultats dans l’ordre affiché au format JSON ou NDJSON.
+
+</details>
+
+<details>
+<summary>Português (Brasil)</summary>
+
+Pressione / em uma conexão ou mensagem para pesquisar e ver a quantidade de resultados. Esc limpa os filtros. Consulte e copie os endereços do WebSocket e do contexto. Exporte as mensagens filtradas na ordem exibida em JSON ou NDJSON.
+
+</details>
+
 ## 0.0.6 · 2026-12-02
 
 <details>

@@ -1352,6 +1352,84 @@ button {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
+.frame-action {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+}
+.frame-action-popover {
+    position: absolute;
+    top: calc(100% + 5px);
+    z-index: 12;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-solid);
+    color: var(--text);
+    box-shadow: 0 4px 16px #0002;
+}
+.frame-action-popover.addresses {
+    left: 0;
+    width: min(290px, 32vw);
+}
+.frame-summary {
+    position: relative;
+}
+.frame-summary .frame-action {
+    position: static;
+}
+.frame-summary .addresses {
+    top: 100%;
+}
+.address-line {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px;
+}
+.address-line + .address-line {
+    margin-top: 9px;
+}
+.address-line code {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+    user-select: all;
+    max-height: 8em;
+    overflow: auto;
+}
+.frame-action-popover [role='status']:not(:empty) {
+    margin-top: 6px;
+}
+.result-count {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.export-actions {
+    gap: 2px;
+}
+.export-actions .export-choice {
+    width: 20px;
+}
+.export-menu {
+    right: 0;
+    display: grid;
+    gap: 2px;
+    padding: 4px;
+}
+.export-menu button {
+    background: none;
+    color: var(--text);
+    border: 0;
+    padding: 5px 12px;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 4px;
+}
+.export-menu button:hover,
+.export-menu button:focus-visible {
+    background: var(--accent-soft);
+}
 .search-field {
     display: flex;
     align-items: center;

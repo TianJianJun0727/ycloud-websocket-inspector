@@ -210,5 +210,12 @@
     "text": "文本",
     "webWorker": "Web Worker",
     "sharedWorker": "SharedWorker",
-    "catalogLocale": "zh-CN"
+    "catalogLocale": "zh-CN",
+    "connectionAddresses": "连接地址",
+    "socketAddress": "WebSocket 地址",
+    "contextAddress": "来源地址",
+    "copyFailed": "地址复制失败",
+    "matchingFrames": "匹配的消息",
+    "resetMessageFilters": "重置消息筛选",
+    "exportFormat": "导出格式"
 }

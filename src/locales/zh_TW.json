@@ -210,5 +210,12 @@
     "text": "文字",
     "webWorker": "Web Worker",
     "sharedWorker": "SharedWorker",
-    "catalogLocale": "zh-TW"
+    "catalogLocale": "zh-TW",
+    "connectionAddresses": "連線位址",
+    "socketAddress": "WebSocket 位址",
+    "contextAddress": "來源位址",
+    "copyFailed": "無法複製位址",
+    "matchingFrames": "符合的訊息",
+    "resetMessageFilters": "重設訊息篩選",
+    "exportFormat": "匯出格式"
 }

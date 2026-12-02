@@ -1,7 +1,12 @@
 <script lang="ts">
     import type { HTMLInputAttributes } from 'svelte/elements';
 
-    let { class: className, value = $bindable(), ...restProps }: HTMLInputAttributes = $props();
+    let {
+        ref = $bindable(null),
+        class: className,
+        value = $bindable(),
+        ...restProps
+    }: HTMLInputAttributes & { ref?: HTMLInputElement | null } = $props();
 </script>
 
-<input bind:value data-slot="input" class={className} {...restProps} />
+<input bind:this={ref} bind:value data-slot="input" class={className} {...restProps} />
