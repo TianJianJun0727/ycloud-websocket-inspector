@@ -3,17 +3,12 @@ import { describe, expect, test } from 'bun:test';
 import { resolveWebSocketTargetType } from '../src/lib/target-type.ts';
 
 describe('websocket target type', () => {
-    test('prioritizes a SharedWorker runtime over Chrome generic worker type', () => {
-        expect(resolveWebSocketTargetType('worker', { scopeType: 'shared_worker' })).toBe('shared_worker');
-        expect(resolveWebSocketTargetType('worker', { scopeName: 'SharedWorkerGlobalScope' })).toBe('shared_worker');
+    test.each(['page', 'worker', 'shared_worker'])('preserves CDP target type %s', (type) => {
+        expect(resolveWebSocketTargetType(type)).toBe(type);
     });
 
-    test('keeps page and Dedicated Worker targets independent', () => {
-        expect(resolveWebSocketTargetType('page', undefined)).toBe('page');
-        expect(resolveWebSocketTargetType('worker', { scopeType: 'worker' })).toBe('worker');
-    });
-
-    test('recognizes SharedWorker exposed as an other target', () => {
-        expect(resolveWebSocketTargetType('other', { scopeType: 'shared_worker' })).toBe('shared_worker');
+    test('excludes unrelated targets', () => {
+        expect(resolveWebSocketTargetType('service_worker')).toBeNull();
+        expect(resolveWebSocketTargetType('other')).toBeNull();
     });
 });

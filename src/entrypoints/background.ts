@@ -9,7 +9,8 @@ import {
 } from '../lib/frame-store.ts';
 import { buildFrameRecord } from '../lib/frame-utils.ts';
 import { reconcileRuntimeSockets } from '../lib/socket-discovery.ts';
-import { resolveWebSocketTargetType, type WorkerScope } from '../lib/target-type.ts';
+import { inspectRuntimeSockets } from '../lib/socket-runtime.ts';
+import { resolveWebSocketTargetType } from '../lib/target-type.ts';
 import type {
     CaptureDiagnostic,
     CaptureTarget,
@@ -38,6 +39,9 @@ interface DebuggerCommandResultMap {
     'Runtime.releaseObjectGroup': object;
     'Runtime.runIfWaitingForDebugger': object;
     'Network.enable': object;
+    'Page.enable': object;
+    'Page.addScriptToEvaluateOnNewDocument': { identifier: string };
+    'Page.removeScriptToEvaluateOnNewDocument': object;
     'Target.detachFromTarget': object;
     'Target.getTargetInfo': { targetInfo?: { openerId?: string; type?: string } };
     'Target.setAutoAttach': object;
@@ -56,6 +60,7 @@ interface DebuggerEventParams {
 }
 
 interface AttachedTargetEvent {
+    waitingForDebugger: boolean;
     sessionId: string;
     targetInfo: {
         targetId: string;
@@ -82,13 +87,14 @@ interface RuntimeExecutionContextDestroyedEvent {
 interface RuntimeBindingCalledEvent {
     name: string;
     payload: string;
+    executionContextId: number;
 }
 
-interface WorkerRuntimeFrameEvent {
+interface RuntimeSocketEvent {
     runtimeId: string;
     url: string;
-    direction: 'received' | 'sent';
-    payloadData: string;
+    direction: 'created' | 'opened' | 'received' | 'sent' | 'closed';
+    payloadData?: string;
     timestamp: number;
 }
 
@@ -124,6 +130,7 @@ const runtimeLiteral = (value: string | number): string => {
 };
 export default defineBackground(() => {
     const PORT_NAME = 'shared-worker-ws-inspector';
+    const SOCKET_RUNTIME_BINDING = '__ycloudWebSocketInspectorFrame';
     const { maxFrameCount: MAX_FRAME_COUNT } = FRAME_STORE_LIMITS;
     const { maxFramesPerConnection: MAX_FRAMES_PER_CONNECTION } = FRAME_STORE_LIMITS;
     const { maxTotalBytes: MAX_TOTAL_BYTES } = FRAME_STORE_LIMITS;
@@ -153,7 +160,8 @@ export default defineBackground(() => {
     const childTargetParents = new Map<string, string>();
     const targetExecutionContexts = new Map<string, Set<number>>();
     const pendingChildInspections = new Set<Promise<void>>();
-    const workerSocketAliases = new Map<string, Map<string, string>>();
+    const runtimeCaptureScripts = new Map<string, string>();
+    const runtimeSocketAliases = new Map<string, Map<string, string>>();
     const pendingSimulationSends = new Map<string, PendingSimulationSend[]>();
     const diagnostics: CaptureDiagnostic[] = [];
     // generation 用于丢弃上一个 Inspector 会话迟到的异步消息。
@@ -442,7 +450,7 @@ export default defineBackground(() => {
         pendingFrames = [];
         pendingEvictedFrameIds = [];
         await Promise.allSettled(pendingChildInspections);
-        await Promise.allSettled([...attachedTargets.keys()].map(safeDetach));
+        await detachCaptureTargets();
         attachedTargets.clear();
         socketMaps.clear();
         debuggerSessions.clear();
@@ -450,7 +458,8 @@ export default defineBackground(() => {
         sessionTargetIds.clear();
         childTargetParents.clear();
         targetExecutionContexts.clear();
-        workerSocketAliases.clear();
+        runtimeSocketAliases.clear();
+        runtimeCaptureScripts.clear();
         blockedTargetIds.clear();
         pausedConnections.clear();
         pendingSimulationSends.clear();
@@ -649,6 +658,9 @@ export default defineBackground(() => {
 
     const safeDetach = async (targetId: string): Promise<void> => {
         const session = debuggerSessions.get(targetId);
+        if (session && attachedTargets.has(targetId)) {
+            await withTimeout(stopRuntimeCapture(targetId, session), 500).catch(() => undefined);
+        }
         try {
             if (session?.sessionId) {
                 const parentTargetId = childTargetParents.get(targetId);
@@ -665,15 +677,25 @@ export default defineBackground(() => {
             // Target may already be gone.
         }
     };
+    const detachCaptureTargets = async (): Promise<void> => {
+        const children: string[] = [];
+        const roots: string[] = [];
+        for (const targetId of attachedTargets.keys()) {
+            (childTargetParents.has(targetId) ? children : roots).push(targetId);
+        }
+        await Promise.allSettled(children.map(safeDetach));
+        await Promise.allSettled(roots.map(safeDetach));
+    };
     const removeTarget = (targetId: string): void => {
         for (const [childTargetId, parentTargetId] of childTargetParents) {
             if (parentTargetId === targetId) removeTarget(childTargetId);
         }
         const sockets = socketMaps.get(targetId);
         const closedAt = Date.now();
-        for (const [requestId] of sockets?.entries() || []) {
+        for (const [requestId, socket] of sockets?.entries() || []) {
             const key = targetId + '::' + requestId;
-            if (!frameBuckets.has(key)) {
+            // 仅清理运行时发现的占位连接；真实连接即使尚未捕获帧也要落库为已关闭。
+            if (socket.urlSource === 'runtime' && !frameBuckets.has(key)) {
                 removeRuntimeSocketPlaceholder(targetId, requestId);
                 continue;
             }
@@ -690,27 +712,47 @@ export default defineBackground(() => {
         else if (debuggerSession) rootSessionTargetIds.delete(rootSessionKey(debuggerSession));
         debuggerSessions.delete(targetId);
         targetExecutionContexts.delete(targetId);
-        workerSocketAliases.delete(targetId);
+        runtimeSocketAliases.delete(targetId);
+        runtimeCaptureScripts.delete(targetId);
         childTargetParents.delete(targetId);
         for (const key of pausedConnections) {
             if (key.startsWith(targetId + '::')) pausedConnections.delete(key);
         }
+    };
+    const runtimeContexts = (targetId: string): number[] => [...(targetExecutionContexts.get(targetId) || [])];
+    const runtimeCaptureSource = (captureWorkerFrames: boolean): string =>
+        `(${inspectRuntimeSockets.toString()}).call([], ${runtimeLiteral(crypto.randomUUID())}, ${runtimeLiteral(SOCKET_RUNTIME_BINDING)}, ${captureWorkerFrames})`;
+    const stopRuntimeCapture = async (targetId: string, session: chrome.debugger.DebuggerSession): Promise<void> => {
+        const identifier = runtimeCaptureScripts.get(targetId);
+        if (identifier) {
+            await sendDebuggerCommand(session, 'Page.removeScriptToEvaluateOnNewDocument', { identifier }).catch(
+                () => undefined,
+            );
+        }
+        await Promise.allSettled(
+            runtimeContexts(targetId).map((contextId) =>
+                sendDebuggerCommand(session, 'Runtime.evaluate', {
+                    expression: 'globalThis.__ycloudWebSocketInspectorState?.stopCapture?.()',
+                    contextId,
+                }),
+            ),
+        );
     };
     // Inspector 晚于 WebSocket 建立时，尝试从 Runtime 对象补全连接 URL。
     const discoverExistingWebSockets = async (
         targetId: string,
         debuggee: chrome.debugger.DebuggerSession,
     ): Promise<DiscoveredSocket[] | null> => {
-        const contextIds = [...(targetExecutionContexts.get(targetId) || [])];
-        const contexts: Array<number | undefined> = contextIds.length > 0 ? contextIds : [undefined];
+        const discoveryId = crypto.randomUUID();
+        const captureWorkerFrames = attachedTargets.get(targetId)?.type === 'worker';
         const results = await Promise.all(
-            contexts.map(async (contextId): Promise<DiscoveredSocket[] | null> => {
-                const objectGroup = `shared-worker-ws-inspector-discovery-${contextId ?? 'default'}`;
+            runtimeContexts(targetId).map(async (contextId): Promise<DiscoveredSocket[] | null> => {
+                const objectGroup = `shared-worker-ws-inspector-discovery-${discoveryId}-${contextId}`;
                 try {
                     const prototypeResult = await sendDebuggerCommand(debuggee, 'Runtime.evaluate', {
                         expression: 'typeof WebSocket === "function" ? WebSocket.prototype : null',
                         objectGroup,
-                        ...(typeof contextId === 'number' ? { contextId } : {}),
+                        contextId,
                     });
                     const prototypeObjectId = prototypeResult?.result?.objectId;
                     if (!prototypeObjectId) return [];
@@ -722,79 +764,18 @@ export default defineBackground(() => {
                     if (!instancesObjectId) return [];
                     const valuesResult = await sendDebuggerCommand(debuggee, 'Runtime.callFunctionOn', {
                         objectId: instancesObjectId,
-                        functionDeclaration:
-                            `function () {
-                                const bindingName = '__ycloudWebSocketInspectorFrame';
-                                const state = globalThis.__ycloudWebSocketInspectorState || {
-                                    ids: new WeakMap(),
-                                    sockets: new Map(),
-                                    watched: new WeakSet(),
-                                    simulationDepth: 0,
-                                    nextId: 1,
-                                    sendPatched: false,
-                                };
-                                globalThis.__ycloudWebSocketInspectorState = state;
-                                if (!state.sockets) state.sockets = new Map();
-                                if (!Number.isFinite(state.simulationDepth)) state.simulationDepth = 0;
-                                const socketId = function (socket) {
-                                    let id = state.ids.get(socket);
-                                    if (!id) {
-                                        id = String(state.nextId++);
-                                        state.ids.set(socket, id);
-                                    }
-                                    state.sockets.set(id, socket);
-                                    return id;
-                                };
-                                state.emit = function (socket, direction, data) {
-                                    if (typeof data !== 'string') return;
-                                    if (state.simulationDepth > 0) return;
-                                    const notify = globalThis[bindingName];
-                                    if (typeof notify !== 'function') return;
-                                    try {
-                                        notify(JSON.stringify({
-                                            runtimeId: socketId(socket),
-                                            url: socket.url,
-                                            direction,
-                                            payloadData: data,
-                                            timestamp: Date.now(),
-                                        }));
-                                    } catch {}
-                                };
-                                if (typeof globalThis[bindingName] === 'function' && !state.sendPatched) {
-                                    const originalSend = WebSocket.prototype.send;
-                                    WebSocket.prototype.send = function (data) {
-                                        const result = originalSend.call(this, data);
-                                        state.emit(this, 'sent', data);
-                                        return result;
-                                    };
-                                    state.sendPatched = true;
-                                }
-                                if (typeof globalThis[bindingName] === 'function') {
-                                    this.forEach(function (socket) {
-                                        socketId(socket);
-                                        if (state.watched.has(socket)) return;
-                                        socket.addEventListener('message', function (event) {
-                                            state.emit(socket, 'received', event.data);
-                                        });
-                                        state.watched.add(socket);
-                                    });
-                                }
-                                globalThis.__ycloudWebSocketInspectorSockets = this;
-                                return this.map(function (socket) {
-                                    return {
-                                        url: socket.url,
-                                        readyState: socket.readyState,
-                                        protocol: socket.protocol,
-                                        runtimeId: socketId(socket),
-                                    };
-                                });
-                            }`,
+                        functionDeclaration: inspectRuntimeSockets.toString(),
+                        arguments: [
+                            { value: discoveryId },
+                            { value: SOCKET_RUNTIME_BINDING },
+                            { value: captureWorkerFrames },
+                        ],
                         returnByValue: true,
                     });
                     return Array.isArray(valuesResult?.result?.value)
                         ? (valuesResult.result.value as DiscoveredSocket[]).map((socket) => ({
                               ...socket,
-                              ...(typeof contextId === 'number' ? { executionContextId: contextId } : {}),
+                              executionContextId: contextId,
                           }))
                         : [];
                 } catch {
@@ -828,16 +809,26 @@ export default defineBackground(() => {
         if (new TextEncoder().encode(payload).byteLength > 1024 * 1024) {
             return { success: false, message: '模拟消息不能超过 1 MB' };
         }
-        if (action === 'client-close' && (closeCode !== 1000 && (closeCode < 3000 || closeCode > 4999))) {
+        if (action === 'client-close' && closeCode !== 1000 && (closeCode < 3000 || closeCode > 4999)) {
             return { success: false, message: '客户端主动关闭仅支持代码 1000 或 3000-4999' };
         }
         if (action.endsWith('-close') && new TextEncoder().encode(closeReason).byteLength > 123) {
             return { success: false, message: '关闭原因不能超过 123 字节' };
         }
-        const socket = socketMaps.get(targetId)?.get(requestId);
-        if (!socket?.runtimeId) return { success: false, message: '当前连接实例映射尚未就绪，请稍后重试' };
+        const sockets = socketMaps.get(targetId);
+        const socket = sockets?.get(requestId);
         const debuggee = debuggerTarget(targetId);
         try {
+            if (sockets && socket && !socket.runtimeId) {
+                // 抓包直接使用 CDP requestId，只有模拟需要解析实际的 WebSocket 对象。
+                const discoveredSockets = await discoverExistingWebSockets(targetId, debuggee);
+                if (attachedTargets.get(targetId) !== target || socket.status === 'closed') {
+                    return { success: false, message: '当前连接已不存在' };
+                }
+                if (discoveredSockets) mapDiscoveredSockets(targetId, sockets, discoveredSockets);
+            }
+            if (!socket?.runtimeId || socket.executionContextId === undefined)
+                return { success: false, message: '当前连接实例映射尚未就绪，请稍后重试' };
             const executionResult = await sendDebuggerCommand(debuggee, 'Runtime.evaluate', {
                 expression: `(() => {
                     const runtimeId = ${runtimeLiteral(socket.runtimeId)};
@@ -847,8 +838,11 @@ export default defineBackground(() => {
                     const closeReason = ${runtimeLiteral(closeReason)};
                     const state = globalThis.__ycloudWebSocketInspectorState;
                     if (!state || !state.sockets) return { success: false, message: '当前连接实例映射已失效' };
-                    const socket = state.sockets.get(runtimeId);
-                    if (!socket || socket.readyState !== WebSocket.OPEN) return { success: false, message: '当前连接实例已失效' };
+                    const socket = state.sockets.get(runtimeId)?.deref();
+                    if (!socket || socket.readyState !== WebSocket.OPEN) {
+                        state.sockets.delete(runtimeId);
+                        return { success: false, message: '当前连接实例已失效' };
+                    }
                     state.simulationDepth = (state.simulationDepth || 0) + 1;
                     try {
                         if (action === 'send') socket.send(payload);
@@ -889,9 +883,7 @@ export default defineBackground(() => {
                 returnByValue: true,
                 timeout: 3000,
                 disableBreaks: true,
-                ...(typeof socket.executionContextId === 'number'
-                    ? { contextId: socket.executionContextId }
-                    : {}),
+                contextId: socket.executionContextId,
             });
             const result = executionResult?.result?.value as RuntimeSimulationResult | undefined;
             return (
@@ -934,6 +926,47 @@ export default defineBackground(() => {
         connectionRecords.delete(key);
         pausedConnections.delete(key);
         queuePersistence(() => clearStoredConnection(key, captureGeneration));
+    };
+
+    /** 只在同 URL 的剩余连接与实例唯一对应时补全映射，避免模拟命中其他连接。 */
+    const mapDiscoveredSockets = (
+        targetId: string,
+        sockets: Map<string, SocketRecord>,
+        discoveredSockets: DiscoveredSocket[],
+    ): void => {
+        const claimedRuntimeSockets = new Set(
+            [...sockets.values()]
+                .filter((socket) => socket.runtimeId)
+                .map((socket) => `${socket.executionContextId ?? 'default'}:${socket.runtimeId}`),
+        );
+        const availableRuntimeSockets = new Map<string, DiscoveredSocket[]>();
+        for (const discoveredSocket of discoveredSockets) {
+            if (!discoveredSocket.runtimeId || !discoveredSocket.url || discoveredSocket.readyState > 1) continue;
+            const runtimeKey = `${discoveredSocket.executionContextId ?? 'default'}:${discoveredSocket.runtimeId}`;
+            if (claimedRuntimeSockets.has(runtimeKey)) continue;
+            const available = availableRuntimeSockets.get(discoveredSocket.url) || [];
+            available.push(discoveredSocket);
+            availableRuntimeSockets.set(discoveredSocket.url, available);
+        }
+        const unmatchedByUrl = new Map<string, Array<[string, SocketRecord]>>();
+        for (const entry of sockets) {
+            const [, socket] = entry;
+            if (socket.status === 'closed' || !socket.url || socket.runtimeId) continue;
+            const unmatched = unmatchedByUrl.get(socket.url) || [];
+            unmatched.push(entry);
+            unmatchedByUrl.set(socket.url, unmatched);
+        }
+        for (const [url, unmatched] of unmatchedByUrl) {
+            const available = availableRuntimeSockets.get(url);
+            if (unmatched.length !== 1 || available?.length !== 1) continue;
+            const [entry] = unmatched;
+            const [runtimeSocket] = available;
+            if (!entry || !runtimeSocket?.runtimeId) continue;
+            const [requestId, socket] = entry;
+            socket.runtimeId = runtimeSocket.runtimeId;
+            socket.executionContextId = runtimeSocket.executionContextId;
+            runtimeSocketAliases.get(targetId)?.set(socket.runtimeId, requestId);
+        }
     };
 
     /** 将运行时发现结果同步为连接记录，使 Inspector 启动前已建立的连接也能显示。 */
@@ -980,35 +1013,14 @@ export default defineBackground(() => {
                 excess -= 1;
             }
         }
-        // 将尚未映射的真实 CDP requestId 与同 URL 的 Runtime 实例一一绑定。
-        const claimedRuntimeSockets = new Set(
-            [...sockets.values()]
-                .filter((socket) => socket.runtimeId)
-                .map((socket) => `${socket.executionContextId ?? 'default'}:${socket.runtimeId}`),
-        );
-        const availableRuntimeSockets = new Map<string, DiscoveredSocket[]>();
-        for (const discoveredSocket of discoveredSockets) {
-            if (!discoveredSocket.runtimeId || !discoveredSocket.url || discoveredSocket.readyState > 1) continue;
-            const runtimeKey = `${discoveredSocket.executionContextId ?? 'default'}:${discoveredSocket.runtimeId}`;
-            if (claimedRuntimeSockets.has(runtimeKey)) continue;
-            const available = availableRuntimeSockets.get(discoveredSocket.url) || [];
-            available.push(discoveredSocket);
-            availableRuntimeSockets.set(discoveredSocket.url, available);
-        }
-        for (const socket of sockets.values()) {
-            if (socket.status === 'closed' || !socket.url || socket.runtimeId) continue;
-            const runtimeSocket = availableRuntimeSockets.get(socket.url)?.shift();
-            if (!runtimeSocket?.runtimeId) continue;
-            socket.runtimeId = runtimeSocket.runtimeId;
-            socket.executionContextId = runtimeSocket.executionContextId;
-        }
+        mapDiscoveredSockets(targetId, sockets, discoveredSockets);
         const runtimeSockets = reconcileRuntimeSockets(
             sockets.entries(),
             discoveredSockets,
             () => `runtime:${crypto.randomUUID()}`,
         );
-        const aliases = workerSocketAliases.get(targetId) || new Map<string, string>();
-        workerSocketAliases.set(targetId, aliases);
+        const aliases = runtimeSocketAliases.get(targetId) || new Map<string, string>();
+        runtimeSocketAliases.set(targetId, aliases);
         for (const [requestId, socket] of sockets) {
             if (socket.runtimeId) aliases.set(socket.runtimeId, requestId);
         }
@@ -1053,54 +1065,37 @@ export default defineBackground(() => {
     };
 
     /** 用真实 CDP requestId 接管一个运行时占位连接，保持连接数量稳定。 */
-    const adoptRuntimeSocket = (targetId: string, requestId: string, url = ''): SocketRecord | null => {
+    const adoptRuntimeSocket = (
+        targetId: string,
+        requestId: string,
+        url = '',
+        waitingOnly = false,
+    ): SocketRecord | null => {
         const sockets = socketMaps.get(targetId);
         if (!sockets) return null;
         const placeholder = [...sockets.entries()].find(
             ([, socket]) =>
-                socket.urlSource === 'runtime' && socket.status !== 'closed' && (!url || socket.url === url),
+                socket.urlSource === 'runtime' &&
+                socket.status !== 'closed' &&
+                (!url || socket.url === url) &&
+                (!waitingOnly || socket.waitingForRequestId),
         );
         if (!placeholder) return null;
         const [placeholderRequestId, placeholderSocket] = placeholder;
         const placeholderKey = targetId + '::' + placeholderRequestId;
         const nextKey = targetId + '::' + requestId;
         const wasPaused = pausedConnections.delete(placeholderKey);
-        for (const [runtimeId, aliasedRequestId] of workerSocketAliases.get(targetId) || []) {
+        for (const [runtimeId, aliasedRequestId] of runtimeSocketAliases.get(targetId) || []) {
             if (aliasedRequestId === placeholderRequestId) {
-                workerSocketAliases.get(targetId)?.set(runtimeId, requestId);
+                runtimeSocketAliases.get(targetId)?.set(runtimeId, requestId);
             }
         }
         removeRuntimeSocketPlaceholder(targetId, placeholderRequestId);
         if (wasPaused) pausedConnections.add(nextKey);
         const adoptedSocket = { ...placeholderSocket };
         delete adoptedSocket.urlSource;
+        delete adoptedSocket.waitingForRequestId;
         return adoptedSocket;
-    };
-
-    /** 读取 Worker 全局作用域，Chrome 将 SharedWorker 暴露为通用 worker 时据此纠正类型。 */
-    const inspectRuntimeScope = async (debuggee: chrome.debugger.DebuggerSession): Promise<WorkerScope | undefined> => {
-        const result = await sendDebuggerCommand(debuggee, 'Runtime.evaluate', {
-            expression: `(() => {
-                    const scopeName = self.constructor && self.constructor.name || '';
-                    const scopeTag = Object.prototype.toString.call(self);
-                    const isSharedWorker =
-                        scopeName === 'SharedWorkerGlobalScope' ||
-                        scopeTag === '[object SharedWorkerGlobalScope]' ||
-                        (typeof SharedWorkerGlobalScope !== 'undefined' && self instanceof SharedWorkerGlobalScope) ||
-                        (!('document' in self) && 'onconnect' in self);
-                    const isDedicatedWorker =
-                        scopeName === 'DedicatedWorkerGlobalScope' ||
-                        scopeTag === '[object DedicatedWorkerGlobalScope]' ||
-                        (typeof DedicatedWorkerGlobalScope !== 'undefined' && self instanceof DedicatedWorkerGlobalScope);
-                    return {
-                        scopeName,
-                        scopeType: isSharedWorker ? 'shared_worker' : isDedicatedWorker ? 'worker' : '',
-                        href: self.location && self.location.href || '',
-                    };
-                })()`,
-            returnByValue: true,
-        });
-        return result?.result?.value as WorkerScope | undefined;
     };
 
     /** 初始化已经附加的页面或 Worker 调试会话，并注册统一捕获目标。 */
@@ -1113,15 +1108,17 @@ export default defineBackground(() => {
         ownerPageUrl?: string,
         ownerTabId?: number,
     ): Promise<WebSocketTargetType | null> => {
-        await sendDebuggerCommand(debuggee, 'Runtime.enable');
-        const scope = await inspectRuntimeScope(debuggee);
-        const targetType = resolveWebSocketTargetType(debuggerTargetType, scope);
+        // chrome.debugger 将独立 SharedWorker 也列为 worker。直接向其自身会话读取 CDP 类型。
+        const targetInfo =
+            !debuggee.sessionId && debuggerTargetType === 'worker'
+                ? (await sendDebuggerCommand(debuggee, 'Target.getTargetInfo')).targetInfo
+                : undefined;
+        const targetType = resolveWebSocketTargetType(targetInfo?.type ?? debuggerTargetType);
         if (!targetType) return null;
-        if (targetType === 'worker') {
-            await sendDebuggerCommand(debuggee, 'Runtime.addBinding', {
-                name: '__ycloudWebSocketInspectorFrame',
-            }).catch(() => undefined);
-        }
+        await sendDebuggerCommand(debuggee, 'Runtime.enable');
+        await sendDebuggerCommand(debuggee, 'Runtime.addBinding', { name: SOCKET_RUNTIME_BINDING }).catch(
+            () => undefined,
+        );
         await sendDebuggerCommand(debuggee, 'Network.enable');
         const targetRecord: CaptureTarget = {
             id: targetId,
@@ -1129,22 +1126,34 @@ export default defineBackground(() => {
                 targetType === 'page'
                     ? debuggee.tabId
                     : targetType === 'worker'
-                      ? ownerTabId ?? debuggee.tabId
+                      ? (ownerTabId ?? debuggee.tabId)
                       : undefined,
             type: targetType,
             title: title || targetTypeFallbackTitle(targetType),
             // Dedicated Worker 记录所属页面，便于多个页面存在同源 Worker 时识别来源。
-            url: targetType === 'worker' && ownerPageUrl ? ownerPageUrl : scope?.href || url || '',
+            url: targetType === 'worker' && ownerPageUrl ? ownerPageUrl : url || '',
             attachedAt: Date.now(),
             discoveredSockets: [],
         };
         attachedTargets.set(targetId, targetRecord);
         socketMaps.set(targetId, new Map());
+        runtimeSocketAliases.set(targetId, new Map());
+        if (targetType === 'page') {
+            const script = await sendDebuggerCommand(debuggee, 'Page.enable')
+                .then(() =>
+                    sendDebuggerCommand(debuggee, 'Page.addScriptToEvaluateOnNewDocument', {
+                        source: runtimeCaptureSource(false),
+                    }),
+                )
+                .catch(() => undefined);
+            if (script?.identifier) runtimeCaptureScripts.set(targetId, script.identifier);
+        }
         const discoveredSockets = await discoverExistingWebSockets(targetId, debuggee);
         if (discoveredSockets) synchronizeDiscoveredSockets(targetId, discoveredSockets);
         removeDiagnostics(
             (diagnostic) =>
-                diagnostic.source === 'capture' && diagnostic.targetId === targetId &&
+                diagnostic.source === 'capture' &&
+                diagnostic.targetId === targetId &&
                 (diagnostic.level === 'error' || diagnostic.message === '目标暂时无法附加：其他调试器占用，将自动重试'),
         );
         pushDiagnostic('info', `已连接${targetTypeFallbackTitle(targetType)}调试目标`, targetId);
@@ -1152,21 +1161,11 @@ export default defineBackground(() => {
         return targetType;
     };
 
-    /** 手动重新扫描时校准已附加目标的类型、运行地址和活动连接数量。 */
+    /** 手动重新扫描时校准已附加目标的活动连接。 */
     const refreshAttachedTargets = async (): Promise<void> => {
         await Promise.allSettled(
-            [...attachedTargets.entries()].map(async ([targetId, target]) => {
+            [...attachedTargets.keys()].map(async (targetId) => {
                 const debuggee = debuggerTarget(targetId);
-                const scope = await inspectRuntimeScope(debuggee);
-                const runtimeType = resolveWebSocketTargetType('', scope);
-                if (runtimeType && runtimeType !== target.type) {
-                    target.type = runtimeType;
-                    target.title = targetTypeFallbackTitle(runtimeType);
-                    if (runtimeType === 'shared_worker' && scope?.href) target.url = scope.href;
-                    for (const requestId of socketMaps.get(targetId)?.keys() || []) {
-                        upsertConnectionRecord(targetId, requestId);
-                    }
-                }
                 const discoveredSockets = await discoverExistingWebSockets(targetId, debuggee);
                 if (discoveredSockets) synchronizeDiscoveredSockets(targetId, discoveredSockets);
             }),
@@ -1218,19 +1217,19 @@ export default defineBackground(() => {
                     attachedTargets.get(rootTargetId)?.url,
                 ownerTabId,
             );
-            await sendDebuggerCommand(childSession, 'Runtime.runIfWaitingForDebugger').catch(() => undefined);
             if (!targetType) {
                 await safeDetach(targetId);
                 removeTarget(targetId);
             }
         } catch (error) {
-            // 即使初始化失败也必须恢复 Worker，避免调试器影响业务页面。
-            await sendDebuggerCommand(childSession, 'Runtime.runIfWaitingForDebugger').catch(() => undefined);
             await safeDetach(targetId);
             removeTarget(targetId);
             pushDiagnostic('error', error instanceof Error ? error.message : '连接 Web Worker 调试目标失败', targetId);
             broadcast();
         } finally {
+            if (event.waitingForDebugger) {
+                await sendDebuggerCommand(childSession, 'Runtime.runIfWaitingForDebugger').catch(() => undefined);
+            }
             initializingTargetIds.delete(targetId);
         }
     };
@@ -1302,12 +1301,14 @@ export default defineBackground(() => {
             initializingTargetIds.delete(target.id);
         }
     };
-    const withTimeout = <T>(promise: Promise<T>, timeoutMs: number, timeoutMessage = '扫描 WebSocket 目标超时'): Promise<T> => {
+    const withTimeout = <T>(
+        promise: Promise<T>,
+        timeoutMs: number,
+        timeoutMessage = '扫描 WebSocket 目标超时',
+    ): Promise<T> => {
         return Promise.race([
             promise,
-            new Promise<never>((_, reject) =>
-                setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs),
-            ),
+            new Promise<never>((_, reject) => setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs)),
         ]);
     };
     /** 仅将新增或退避到期的目标加入扫描队列，稳定目标不再产生等待开销。 */
@@ -1326,9 +1327,7 @@ export default defineBackground(() => {
     /** 使用固定并发处理待附加目标，避免标签页较多时瞬间创建大量 CDP 会话。 */
     const inspectCandidateQueue = async (
         candidates: chrome.debugger.TargetInfo[],
-        resolveOwner?: (
-            target: chrome.debugger.TargetInfo,
-        ) => Promise<{ ownerPageUrl?: string; ownerTabId?: number }>,
+        resolveOwner?: (target: chrome.debugger.TargetInfo) => Promise<{ ownerPageUrl?: string; ownerTabId?: number }>,
     ): Promise<boolean> => {
         let nextIndex = 0;
         let partialScanFailed = false;
@@ -1344,8 +1343,7 @@ export default defineBackground(() => {
                     const previousRetry = targetRetryStates.get(target.id);
                     const failureCount = (previousRetry?.failureCount || 0) + 1;
                     const retryDelay =
-                        TARGET_RETRY_DELAYS_MS[Math.min(failureCount - 1, TARGET_RETRY_DELAYS_MS.length - 1)] ??
-                        30000;
+                        TARGET_RETRY_DELAYS_MS[Math.min(failureCount - 1, TARGET_RETRY_DELAYS_MS.length - 1)] ?? 30000;
                     targetRetryStates.set(target.id, { failureCount, retryAt: Date.now() + retryDelay });
                     partialScanFailed = true;
                 }
@@ -1392,17 +1390,12 @@ export default defineBackground(() => {
             // 先等待页面自动附加 Dedicated Worker，避免后续兜底直接抢占其调试目标。
             await new Promise<void>((resolve) => setTimeout(resolve, 100));
             await Promise.allSettled(pendingChildInspections);
-            // 部分 Chromium 版本会把 SharedWorker 暴露为通用 worker。剩余目标统一通过运行时
-            // 判定类型；若存在 opener，则同时补全 Dedicated Worker 的所属页面和 Tab ID。
+            // 独立 Worker 的具体类型由自身 CDP 会话报告。存在 opener 时补全所属页面和 Tab ID。
             const refreshedTargets = await chrome.debugger.getTargets();
             const pageSession = [...attachedTargets.entries()].find(([, target]) => target.type === 'page');
             const pageDebuggee = pageSession ? debuggerTarget(pageSession[0]) : null;
             const fallbackWorkers = refreshedTargets
-                .filter(
-                (item) =>
-                    ['worker', 'shared_worker'].includes(item.type) &&
-                    shouldQueueTarget(item),
-                )
+                .filter((item) => ['worker', 'shared_worker'].includes(item.type) && shouldQueueTarget(item))
                 .sort((left, right) => targetPriority(left) - targetPriority(right));
             const fallbackFailed = await inspectCandidateQueue(fallbackWorkers, async (target) => {
                 if (!pageDebuggee) return {};
@@ -1465,12 +1458,22 @@ export default defineBackground(() => {
             scanTimer = null;
             flushFrameBatch();
             await persistenceQueue;
-            await Promise.all(Array.from(attachedTargets.keys(), safeDetach));
+            await detachCaptureTargets();
             for (const targetId of attachedTargets.keys()) removeTarget(targetId);
             await persistenceQueue;
             pausedConnections.clear();
             pauseNewConnections = false;
         }, DETACH_GRACE_MS);
+    };
+    const closeSocketRecord = (targetId: string, requestId: string, socket?: SocketRecord): void => {
+        if (socket?.status === 'closed') return;
+        const closedAt = Date.now();
+        if (socket) {
+            socket.closedAt = closedAt;
+            socket.status = 'closed';
+        }
+        pausedConnections.delete(targetId + '::' + requestId);
+        upsertConnectionRecord(targetId, requestId, { status: 'closed', closedAt });
     };
     chrome.debugger.onEvent.addListener((source, method, params) => {
         // 重置期间只负责主动拆除旧会话，忽略旧目标迟到的事件。
@@ -1498,6 +1501,19 @@ export default defineBackground(() => {
             const contexts = targetExecutionContexts.get(targetId) || new Set<number>();
             contexts.add(event.context.id);
             targetExecutionContexts.set(targetId, contexts);
+            const target = attachedTargets.get(targetId);
+            if (target && target.type !== 'page') {
+                // 晚于 Runtime.enable 才创建的 Worker 上下文直接登记新连接。
+                void sendDebuggerCommand(source, 'Runtime.evaluate', {
+                    contextId: event.context.id,
+                    expression: runtimeCaptureSource(target.type === 'worker'),
+                }).catch((error: Error) => {
+                    if (targetExecutionContexts.get(targetId)?.has(event.context.id)) {
+                        pushDiagnostic('warning', error.message, targetId);
+                        broadcast();
+                    }
+                });
+            }
             return;
         }
         if (method === 'Runtime.executionContextDestroyed') {
@@ -1512,48 +1528,90 @@ export default defineBackground(() => {
         if (method === 'Runtime.bindingCalled') {
             const event = (params ?? {}) as RuntimeBindingCalledEvent;
             const target = attachedTargets.get(targetId);
-            if (event.name !== '__ycloudWebSocketInspectorFrame' || target?.type !== 'worker') return;
-            let runtimeFrame: WorkerRuntimeFrameEvent;
+            if (event.name !== SOCKET_RUNTIME_BINDING || !target) return;
+            let runtimeFrame: RuntimeSocketEvent;
             try {
-                runtimeFrame = JSON.parse(event.payload) as WorkerRuntimeFrameEvent;
+                runtimeFrame = JSON.parse(event.payload) as RuntimeSocketEvent;
             } catch {
                 return;
             }
             if (
+                !runtimeFrame ||
+                typeof runtimeFrame.runtimeId !== 'string' ||
                 !runtimeFrame.runtimeId ||
+                typeof runtimeFrame.url !== 'string' ||
                 !runtimeFrame.url ||
-                !['received', 'sent'].includes(runtimeFrame.direction) ||
-                typeof runtimeFrame.payloadData !== 'string' ||
                 !Number.isFinite(runtimeFrame.timestamp)
             ) {
                 return;
             }
-            const requestId =
-                workerSocketAliases.get(targetId)?.get(runtimeFrame.runtimeId) ||
-                `runtime:${runtimeFrame.runtimeId}`;
             const sockets = socketMaps.get(targetId);
             if (!sockets) return;
-            if (!sockets.has(requestId)) {
-                sockets.set(requestId, {
-                    url: runtimeFrame.url,
-                    createdAt: Date.now(),
-                    closedAt: null,
-                    status: 'open',
-                    urlSource: 'runtime',
-                    runtimeId: runtimeFrame.runtimeId,
-                });
-                workerSocketAliases.get(targetId)?.set(runtimeFrame.runtimeId, requestId);
+            const aliases = runtimeSocketAliases.get(targetId);
+            let requestId = aliases?.get(runtimeFrame.runtimeId);
+            if (runtimeFrame.direction === 'closed') {
+                if (requestId && sockets.has(requestId)) {
+                    closeSocketRecord(targetId, requestId, sockets.get(requestId));
+                    broadcast();
+                }
+                return;
             }
+            const direction = runtimeFrame.direction;
+            const created = direction === 'created';
+            const opened = direction === 'opened';
+            const frameDirection = direction === 'received' || direction === 'sent';
+            if (!created && (target.type !== 'worker' || (!opened && !frameDirection))) return;
+            if (frameDirection && typeof runtimeFrame.payloadData !== 'string') return;
+            if (!requestId) {
+                // 构造 WebSocket 时 CDP 和 Runtime 会先后报告同一次建连，按 URL 配对。
+                let match: [string, SocketRecord] | undefined;
+                for (const entry of sockets) {
+                    const [, candidate] = entry;
+                    if (candidate.url === runtimeFrame.url && candidate.status !== 'closed' && !candidate.runtimeId) {
+                        match = entry;
+                        break;
+                    }
+                }
+                if (match) {
+                    const [cdpRequestId, socket] = match;
+                    requestId = cdpRequestId;
+                    socket.runtimeId = runtimeFrame.runtimeId;
+                    socket.executionContextId = event.executionContextId;
+                    aliases?.set(runtimeFrame.runtimeId, requestId);
+                    if (created) return;
+                } else {
+                    requestId = `runtime:${runtimeFrame.runtimeId}`;
+                    sockets.set(requestId, {
+                        url: runtimeFrame.url,
+                        createdAt: Date.now(),
+                        closedAt: null,
+                        status: created ? 'connecting' : 'open',
+                        urlSource: 'runtime',
+                        waitingForRequestId: created,
+                        runtimeId: runtimeFrame.runtimeId,
+                        executionContextId: event.executionContextId,
+                    });
+                    aliases?.set(runtimeFrame.runtimeId, requestId);
+                    if (pauseNewConnections) pausedConnections.add(targetId + '::' + requestId);
+                }
+            }
+            const socket = sockets.get(requestId);
+            if (!socket || socket.status === 'closed') return;
+            if (!created) socket.status = 'open';
             upsertConnectionRecord(targetId, requestId, {
                 url: runtimeFrame.url,
-                status: 'open',
+                status: socket.status,
                 closedAt: null,
             });
+            if (!frameDirection || typeof runtimeFrame.payloadData !== 'string') {
+                broadcast();
+                return;
+            }
             const connectionKey = targetId + '::' + requestId;
             if (pausedConnections.has(connectionKey)) return;
             const frame = buildFrameRecord({
                 id: nextFrameId++,
-                direction: runtimeFrame.direction,
+                direction,
                 params: {
                     requestId,
                     timestamp: runtimeFrame.timestamp / 1000,
@@ -1574,7 +1632,7 @@ export default defineBackground(() => {
         if (!target) return;
         const sockets = socketMaps.get(targetId);
         if (method === 'Network.webSocketCreated') {
-            const adoptedSocket = adoptRuntimeSocket(targetId, eventParams.requestId, eventParams.url || '');
+            const adoptedSocket = adoptRuntimeSocket(targetId, eventParams.requestId, eventParams.url || '', true);
             sockets?.set(eventParams.requestId, {
                 ...adoptedSocket,
                 url: eventParams.url || adoptedSocket?.url || '',
@@ -1589,14 +1647,6 @@ export default defineBackground(() => {
                 closedAt: null,
                 status: 'connecting',
             });
-            // 新连接创建后刷新运行时引用，后续模拟操作无需再次扫描堆对象。
-            void discoverExistingWebSockets(targetId, debuggerTarget(targetId)).then((discoveredSockets) => {
-                const currentTarget = attachedTargets.get(targetId);
-                if (!currentTarget || !discoveredSockets) return;
-                synchronizeDiscoveredSockets(targetId, discoveredSockets);
-                assignDiscoveredSocketUrl(targetId, eventParams.requestId);
-                broadcast();
-            });
             broadcast();
             return;
         }
@@ -1609,15 +1659,13 @@ export default defineBackground(() => {
         }
         if (method === 'Network.webSocketClosed') {
             const socket = sockets?.get(eventParams.requestId);
-            if (socket) {
-                socket.closedAt = Date.now();
-                socket.status = 'closed';
+            closeSocketRecord(targetId, eventParams.requestId, socket);
+            if (socket?.runtimeId && socket.executionContextId !== undefined) {
+                void sendDebuggerCommand(debuggerTarget(targetId), 'Runtime.evaluate', {
+                    expression: `globalThis.__ycloudWebSocketInspectorState?.sockets.delete(${runtimeLiteral(socket.runtimeId)})`,
+                    contextId: socket.executionContextId,
+                }).catch(() => undefined);
             }
-            pausedConnections.delete(targetId + '::' + eventParams.requestId);
-            upsertConnectionRecord(targetId, eventParams.requestId, {
-                status: 'closed',
-                closedAt: socket?.closedAt || Date.now(),
-            });
             broadcast();
             return;
         }
@@ -1811,10 +1859,7 @@ export default defineBackground(() => {
                             const targetUrl = attachedTargets.get(command.targetId)?.url || '';
                             appendSimulationFrame(command, targetUrl);
                             if (command.action === 'send') {
-                                setTimeout(
-                                    () => removeSimulationSend(connectionKey, command.operationId),
-                                    10000,
-                                );
+                                setTimeout(() => removeSimulationSend(connectionKey, command.operationId), 10000);
                             }
                         }
                     });

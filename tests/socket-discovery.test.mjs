@@ -61,4 +61,30 @@ describe('runtime websocket discovery', () => {
 
         expect(sockets).toEqual([{ requestId: 'runtime:1', socket: existing[1][1] }]);
     });
+
+    test('keeps a same-URL placeholder bound to its own runtime instance after a rescan', () => {
+        const url = 'wss://example.com/ws';
+        const placeholder = {
+            url,
+            createdAt: 50,
+            closedAt: null,
+            status: 'open',
+            urlSource: 'runtime',
+            runtimeId: 'first',
+            executionContextId: 4,
+        };
+        const sockets = reconcileRuntimeSockets(
+            [
+                ['runtime:first', placeholder],
+                ['cdp:2', { ...placeholder, urlSource: undefined, runtimeId: 'second' }],
+            ],
+            [
+                { url, readyState: 1, runtimeId: 'second', executionContextId: 4 },
+                { url, readyState: 1, runtimeId: 'first', executionContextId: 4 },
+            ],
+            () => 'unexpected',
+        );
+
+        expect(sockets).toEqual([{ requestId: 'runtime:first', runtimeId: 'first', socket: placeholder }]);
+    });
 });
