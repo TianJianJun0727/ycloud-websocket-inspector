@@ -1,9 +1,12 @@
 import { RefreshCw, Settings, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { type MessageKey, t, languages, setLanguage, type Locale, type LanguagePreference } from '../../../i18n/index';
 import { SEASON_DETAILS, THEME_OPTIONS, type ColorMode, type Season, type ThemePreference } from '../theme';
 
 interface InspectorHeaderProps {
+    locale: Locale;
+    language: LanguagePreference;
     colorMode: ColorMode;
     heartbeatMessages: string;
     hideHeartbeat: boolean;
@@ -21,32 +24,24 @@ interface InspectorHeaderProps {
     onRescan: () => void;
 }
 
-const COLOR_MODES: Array<{ value: ColorMode; label: string }> = [
-    { value: 'system', label: '跟随系统' },
-    { value: 'light', label: '亮色' },
-    { value: 'dark', label: '暗色' },
+const COLOR_MODES: Array<{ value: ColorMode; label: MessageKey }> = [
+    { value: 'system', label: 'system' },
+    { value: 'light', label: 'light' },
+    { value: 'dark', label: 'dark' },
 ];
-const COLOR_MODE_LABELS: Record<ColorMode, string> = { light: '亮色', dark: '暗色', system: '跟随系统' };
-const SCAN_INTERVAL_OPTIONS = [
-    { label: '3 秒', value: 3000 },
-    { label: '5 秒', value: 5000 },
-    { label: '10 秒', value: 10000 },
-    { label: '20 秒', value: 20000 },
-    { label: '30 秒', value: 30000 },
-    { label: '1 分钟', value: 60000 },
-    { label: '3 分钟', value: 180000 },
-    { label: '5 分钟', value: 300000 },
-    { label: '10 分钟', value: 600000 },
-];
-const LOCAL_DATE_FORMATTER = new Intl.DateTimeFormat('zh-CN', {
+const COLOR_MODE_LABELS: Record<ColorMode, MessageKey> = { light: 'light', dark: 'dark', system: 'system' };
+const SCAN_INTERVAL_OPTIONS = [3000, 5000, 10000, 20000, 30000, 60000, 180000, 300000, 600000];
+const dateOptions = {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     weekday: 'long',
-});
+} as const;
 
 /** 展示产品标识、当前外观和真实生效的调试器设置。 */
 export const InspectorHeader = ({
+    locale,
+    language,
     colorMode,
     heartbeatMessages,
     hideHeartbeat,
@@ -91,6 +86,7 @@ export const InspectorHeader = ({
 
     /** 恢复界面的默认主题与数据展示偏好。 */
     const resetSettings = (): void => {
+        setLanguage('auto');
         onThemeChange('auto');
         onColorModeChange('system');
         onHeartbeatMessagesChange('ping,pong,heartbeat');
@@ -107,43 +103,57 @@ export const InspectorHeader = ({
                     <img className="brand-logo-dark" alt="" aria-hidden="true" src="/assets/ycloud-logo-dark.svg" />
                 </span>
                 <div>
-                    <h1>YCloud WebSocket 调试器</h1>
-                    <p>实时捕获、检索与调试浏览器中的 WebSocket 连接和消息</p>
+                    <h1>{t('extensionName')}</h1>
+                    <p>{t('tagline')}</p>
                 </div>
             </div>
-            <div className="season-almanac" aria-label={`${seasonDetails.label}时令诗句`}>
-                <time>{LOCAL_DATE_FORMATTER.format(currentDate)}</time>
+            <div className="season-almanac" aria-label={t('seasonalVerse')}>
+                <time>{currentDate.toLocaleDateString(locale, dateOptions)}</time>
                 <p>
-                    <span>{seasonDetails.poem[0]}</span>
-                    <span>{seasonDetails.poem[1]}</span>
+                    <span>{t(seasonDetails.poem[0])}</span>
+                    <span>{t(seasonDetails.poem[1])}</span>
                 </p>
             </div>
             <div className="header-actions">
                 <span className="season-name">
                     <Sparkles size={14} />
-                    {seasonDetails.label} · {COLOR_MODE_LABELS[colorMode]}
+                    {t(seasonDetails.label)} · {t(COLOR_MODE_LABELS[colorMode])}
                 </span>
                 <div className="settings-control" ref={settingsRef}>
                     <button
-                        aria-label="显示设置"
+                        aria-label={t('displaySettings')}
                         className="icon-button"
-                        data-tooltip="显示设置"
+                        data-tooltip={t('displaySettings')}
                         data-tooltip-align="end"
                         onClick={() => setSettingsOpen((open) => !open)}
-                        title="显示设置"
+                        title={t('displaySettings')}
                         type="button"
                     >
                         <Settings size={18} />
                     </button>
                     {settingsOpen && (
-                        <div className="settings-popover" role="dialog" aria-label="显示设置">
+                        <div className="settings-popover" role="dialog" aria-label={t('displaySettings')}>
                             <div className="settings-heading">
                                 <div>
-                                    <strong>显示设置</strong>
+                                    <strong>{t('displaySettings')}</strong>
                                 </div>
                             </div>
                             <div className="settings-section">
-                                <label>显示模式</label>
+                                <label htmlFor="inspector-language">{t('language')}</label>
+                                <select
+                                    id="inspector-language"
+                                    className="heartbeat-input"
+                                    value={language}
+                                    onChange={(e) => setLanguage(e.target.value)}
+                                >
+                                    <option value="auto">{t('browserLanguage')}</option>
+                                    {Object.entries(languages).map(([code, name]) => (
+                                        <option key={code} value={code} lang={code}>
+                                            {name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <label>{t('appearance')}</label>
                                 <div className="color-mode-control">
                                     {COLOR_MODES.map((option) => (
                                         <button
@@ -152,18 +162,18 @@ export const InspectorHeader = ({
                                             onClick={() => onColorModeChange(option.value)}
                                             type="button"
                                         >
-                                            {option.label}
+                                            {t(option.label)}
                                         </button>
                                     ))}
                                 </div>
-                                <label>季节主题</label>
+                                <label>{t('seasonalTheme')}</label>
                                 <div className="season-mode-control">
                                     <button
                                         className={preference === 'auto' ? 'is-active' : ''}
                                         onClick={() => onThemeChange('auto')}
                                         type="button"
                                     >
-                                        随时令
+                                        {t('automaticSeason')}
                                     </button>
                                     {THEME_OPTIONS.filter(({ value }) => value !== 'auto').map((option) => (
                                         <button
@@ -172,37 +182,41 @@ export const InspectorHeader = ({
                                             onClick={() => onThemeChange(option.value)}
                                             type="button"
                                         >
-                                            {option.label}
+                                            {t(option.label)}
                                         </button>
                                     ))}
                                 </div>
-                                <label htmlFor="scan-interval">扫描周期</label>
+                                <label htmlFor="scan-interval">{t('scanInterval')}</label>
                                 <select
                                     className="heartbeat-input"
                                     id="scan-interval"
                                     onChange={(event) => onScanIntervalChange(Number(event.target.value))}
                                     value={scanIntervalMs}
                                 >
-                                    {SCAN_INTERVAL_OPTIONS.map((option) => (
-                                        <option key={option.value} value={option.value}>
-                                            {option.label}
+                                    {SCAN_INTERVAL_OPTIONS.map((ms) => (
+                                        <option key={ms} value={ms}>
+                                            {new Intl.NumberFormat(locale, {
+                                                style: 'unit',
+                                                unit: ms < 60000 ? 'second' : 'minute',
+                                                unitDisplay: 'long',
+                                            }).format(ms < 60000 ? ms / 1000 : ms / 60000)}
                                         </option>
                                     ))}
                                 </select>
                             </div>
                             <div className="settings-section">
-                                <strong className="settings-section-title">消息显示</strong>
+                                <strong className="settings-section-title">{t('messageDisplay')}</strong>
                                 <label className="settings-check">
                                     <input
                                         checked={hideHeartbeat}
                                         onChange={(event) => onHideHeartbeatChange(event.target.checked)}
                                         type="checkbox"
                                     />
-                                    隐藏心跳消息
+                                    {t('hideHeartbeat')}
                                 </label>
                                 {hideHeartbeat && (
                                     <>
-                                        <label>心跳内容（英文逗号分隔）</label>
+                                        <label>{t('heartbeatValues')}</label>
                                         <input
                                             className="heartbeat-input"
                                             onChange={(event) => onHeartbeatMessagesChange(event.target.value)}
@@ -217,24 +231,24 @@ export const InspectorHeader = ({
                                         onChange={(event) => onMetadataChange(event.target.checked)}
                                         type="checkbox"
                                     />
-                                    显示连接元数据
+                                    {t('showMetadata')}
                                 </label>
                             </div>
                             <button className="reset-settings" onClick={resetSettings} type="button">
-                                恢复默认
+                                {t('restoreDefaults')}
                             </button>
                         </div>
                     )}
                 </div>
                 <button
                     aria-busy={scanning}
-                    aria-label={scanning ? '正在重新扫描' : '重新扫描'}
+                    aria-label={scanning ? t('rescanning') : t('rescan')}
                     className={`icon-button${scanning ? ' is-scanning' : ''}`}
-                    data-tooltip={scanning ? '正在重新扫描' : '重新扫描'}
+                    data-tooltip={scanning ? t('rescanning') : t('rescan')}
                     data-tooltip-align="end"
                     disabled={scanning}
                     onClick={onRescan}
-                    title={scanning ? '正在重新扫描' : '重新扫描'}
+                    title={scanning ? t('rescanning') : t('rescan')}
                     type="button"
                 >
                     <RefreshCw size={18} />

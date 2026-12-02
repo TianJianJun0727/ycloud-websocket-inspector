@@ -3,6 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, RadioTower } from 'lucide-react';
 import { useEffect, type RefObject } from 'react';
 
+import { t } from '../../i18n/index';
 import { formatByteSize } from '../../lib/frame-utils';
 import type { FrameRecord } from '../../types/capture';
 import { formatClock } from './inspector-helpers';
@@ -23,24 +24,24 @@ const columns: Array<ColumnDef<typeof features, FrameRecord>> = [
     {
         id: 'time',
         accessorKey: 'receivedAt',
-        header: '时间',
+        header: () => t('time'),
         cell: (info) => formatClock(info.row.original.receivedAt),
     },
-    { id: 'direction', accessorKey: 'direction', header: '方向' },
+    { id: 'direction', accessorKey: 'direction', header: () => t('direction') },
     {
         id: 'size',
         accessorKey: 'payloadBytes',
-        header: '大小',
+        header: () => t('size'),
         cell: (info) => formatByteSize(info.row.original.payloadBytes),
     },
     {
         id: 'payload',
         accessorKey: 'payloadData',
-        header: '消息预览',
+        header: () => t('messagePreview'),
         cell: (info) => (
             <span className="payload-preview">
-                {info.row.original.simulation && <span className="simulation-badge">模拟</span>}
-                <span>{info.row.original.payloadData || '(空消息)'}</span>
+                {info.row.original.simulation && <span className="simulation-badge">{t('simulated')}</span>}
+                <span>{info.row.original.payloadData || t('emptyMessage')}</span>
             </span>
         ),
     },
@@ -86,7 +87,7 @@ export const VirtualizedFrameTable = ({
                             <th className={`column-${header.column.id}`} key={header.id}>
                                 {header.column.id === 'time' ? (
                                     <button onClick={onSort} type="button">
-                                        时间 {sortOrder === 'asc' ? '↑' : '↓'}
+                                        {t('time')} {sortOrder === 'asc' ? '↑' : '↓'}
                                     </button>
                                 ) : (
                                     <table.FlexRender header={header} />
@@ -119,7 +120,7 @@ export const VirtualizedFrameTable = ({
                                         {cell.column.id === 'direction' ? (
                                             <span className={`direction-${row.original.direction}`}>
                                                 {received ? <ArrowDown size={16} /> : <ArrowUp size={16} />}
-                                                {received ? '接收' : '发送'}
+                                                {received ? t('received') : t('sent')}
                                             </span>
                                         ) : (
                                             <table.FlexRender cell={cell} />
@@ -141,8 +142,8 @@ export const VirtualizedFrameTable = ({
                     <span>
                         <RadioTower size={20} />
                     </span>
-                    <strong>{selectedConnection ? '等待当前连接消息' : '请选择 WebSocket 连接'}</strong>
-                    <p>{selectedConnection ? '当前筛选条件下暂无消息' : '从左侧连接列表开始查看'}</p>
+                    <strong>{selectedConnection ? t('waiting') : t('selectConnection')}</strong>
+                    <p>{selectedConnection ? t('noMatches') : t('selectFromList')}</p>
                 </div>
             )}
         </div>

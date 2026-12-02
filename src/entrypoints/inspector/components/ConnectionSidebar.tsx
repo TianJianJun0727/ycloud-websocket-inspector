@@ -1,6 +1,7 @@
 import { Activity, CirclePause, CirclePlay, MessageCircle, ShieldCheck } from 'lucide-react';
 import { Fragment } from 'react';
 
+import { t, getLanguage } from '../../../i18n/index';
 import type { ConnectionRecord } from '../../../types/capture';
 import type { ConnectionListFilters } from '../connection-list-filter';
 import type { ConnectionGroupField, ConnectionListSort } from '../connection-list-sort';
@@ -36,7 +37,7 @@ interface ConnectionSidebarProps {
 const connectionGroupLabel = (connection: ConnectionRecord, group: ConnectionGroupField): string | null => {
     if (group === 'type') return targetTypeLabel(connection.targetType);
     if (group === 'tab') {
-        return typeof connection.tabId === 'number' ? `标签页 ${connection.tabId}` : 'SharedWorker';
+        return typeof connection.tabId === 'number' ? t('tabNumber', { id: connection.tabId }) : 'SharedWorker';
     }
     if (group === 'name') return displayConnection(connection);
     return null;
@@ -59,7 +60,7 @@ const groupConnectionRows = (
     }
     const groups = new Map<string, ConnectionRecord[]>();
     for (const connection of connections) {
-        const label = connectionGroupLabel(connection, group) || '其他';
+        const label = connectionGroupLabel(connection, group) || t('other');
         const values = groups.get(label) || [];
         values.push(connection);
         groups.set(label, values);
@@ -81,7 +82,7 @@ const groupConnectionRows = (
             if (typeof rightTabId !== 'number') return -1;
             return (leftTabId - rightTabId) * groupDirection;
         }
-        return leftLabel.localeCompare(rightLabel, 'zh-CN', { numeric: true, sensitivity: 'base' }) * groupDirection;
+        return getLanguage().collator.compare(leftLabel, rightLabel) * groupDirection;
     });
     return orderedGroups.flatMap(([groupLabel, values]) =>
         values.map((connection, index) => ({
@@ -113,26 +114,26 @@ export const ConnectionSidebar = ({
     const activeConnections = connections.filter(({ status }) => status !== 'closed');
     /** 以本地时间展示单次 WebSocket 连接的起止区间。 */
     const formatConnectionRange = (connection: ConnectionRecord): string => {
-        const start = formatConnectionTime(connection.createdAt, '未知');
-        const end = connection.closedAt ? formatConnectionTime(connection.closedAt, '未知') : '现在';
+        const start = formatConnectionTime(connection.createdAt, t('unknown'));
+        const end = connection.closedAt ? formatConnectionTime(connection.closedAt, t('unknown')) : t('now');
         return `${start} — ${end}`;
     };
 
     return (
         <aside className="connection-sidebar">
             <section className="overview-section">
-                <h2>概览</h2>
+                <h2>{t('overview')}</h2>
                 <div className="side-card overview-card">
                     <div className="overview-metrics">
                         <div className="overview-metric">
                             <Activity size={18} />
                             <strong>{connections.length}</strong>
-                            <span>连接总数</span>
+                            <span>{t('totalConnections')}</span>
                         </div>
                         <div className="overview-metric">
                             <MessageCircle size={18} />
                             <strong>{totalFrames}</strong>
-                            <span>消息总数</span>
+                            <span>{t('totalMessages')}</span>
                         </div>
                     </div>
                 </div>
@@ -140,7 +141,7 @@ export const ConnectionSidebar = ({
             <section className="connection-list-section">
                 <div className="connection-list-heading">
                     <span>
-                        连接列表{' '}
+                        {t('connections')}{' '}
                         <small>
                             {filteredConnections.length === connections.length
                                 ? connections.length
@@ -151,7 +152,7 @@ export const ConnectionSidebar = ({
                         className="bare-button"
                         disabled={!activeConnections.length}
                         onClick={onToggleAll}
-                        title={paused ? '全部继续记录' : '全部暂停记录'}
+                        title={paused ? t('resumeAll') : t('pauseAll')}
                         type="button"
                     >
                         {paused ? <CirclePlay size={17} /> : <CirclePause size={17} />}
@@ -166,7 +167,7 @@ export const ConnectionSidebar = ({
                     onGroupChange={onGroupChange}
                     onSortChange={onSortChange}
                 />
-                <div className="connection-list" role="listbox" aria-label="WebSocket 连接">
+                <div className="connection-list" role="listbox" aria-label={t('webSocketConnections')}>
                     {groupConnectionRows(filteredConnections, group, sort).map(
                         ({ connection, groupLabel, showGroupHeader }) => {
                             return (
@@ -193,7 +194,7 @@ export const ConnectionSidebar = ({
                                                     {connection.targetType === 'page' ||
                                                     connection.targetType === 'worker'
                                                         ? displayDomain(connection.targetUrl)
-                                                        : displayUrl(connection.targetUrl, '未知运行环境')}
+                                                        : displayUrl(connection.targetUrl, t('unknownContext'))}
                                                 </span>
                                                 <span className="connection-owner-badges">
                                                     <span
@@ -213,7 +214,8 @@ export const ConnectionSidebar = ({
                                                 </span>
                                             </small>
                                             <small className="connection-status-line">
-                                                {connection.frameCount} 条 · {connectionStateLabel(connection)}
+                                                {t('countMessages', { count: connection.frameCount ?? 0 })} ·{' '}
+                                                {connectionStateLabel(connection)}
                                             </small>
                                             <small className="connection-time">
                                                 {formatConnectionRange(connection)}
@@ -228,7 +230,11 @@ export const ConnectionSidebar = ({
                                                 }}
                                                 role="switch"
                                                 aria-checked={!connection.capturePaused}
-                                                aria-label={connection.capturePaused ? '继续记录' : '暂停记录'}
+                                                aria-label={
+                                                    connection.capturePaused
+                                                        ? t('resumeRecording')
+                                                        : t('pauseRecording')
+                                                }
                                                 tabIndex={0}
                                             >
                                                 <span />
@@ -239,9 +245,9 @@ export const ConnectionSidebar = ({
                             );
                         },
                     )}
-                    {!connections.length && <p className="empty-copy">正在发现 WebSocket 连接…</p>}
+                    {!connections.length && <p className="empty-copy">{t('discovering')}</p>}
                     {Boolean(connections.length) && !filteredConnections.length && (
-                        <p className="empty-copy">没有符合条件的连接</p>
+                        <p className="empty-copy">{t('noConnections')}</p>
                     )}
                 </div>
             </section>
@@ -250,7 +256,7 @@ export const ConnectionSidebar = ({
                     <ShieldCheck size={17} />
                 </div>
                 <div className="notice-copy">
-                    <p>仅记录消息，不会中断业务连接。</p>
+                    <p>{t('pauseHint')}</p>
                 </div>
             </section>
         </aside>

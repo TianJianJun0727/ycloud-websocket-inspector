@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowDownToLine, Monitor, Send, Server, X, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { type MessageKey, t } from '../../../i18n/index';
 import type { ConnectionRecord, SimulationAction, SimulationResult } from '../../../types/capture';
 import { targetTypeLabel } from '../inspector-helpers';
 
@@ -26,30 +27,58 @@ type SystemAction = Extract<SimulationAction, 'client-close' | 'client-error' | 
 
 interface ErrorPreset {
     value: string;
-    label: string;
-    message: string;
+    label: MessageKey;
+    message: MessageKey;
 }
 
-const TABS: Array<{ value: SimulationTab; label: string; icon: typeof Send }> = [
-    { value: 'receive', label: '模拟接收', icon: ArrowDownToLine },
-    { value: 'send', label: '发送消息', icon: Send },
-    { value: 'system', label: '系统事件', icon: Zap },
+const TABS: Array<{ value: SimulationTab; label: MessageKey; icon: typeof Send }> = [
+    { value: 'receive', label: 'simulatedReceive', icon: ArrowDownToLine },
+    { value: 'send', label: 'sendMessage', icon: Send },
+    { value: 'system', label: 'systemEvents', icon: Zap },
 ];
 
 const ERROR_PRESETS: Record<SystemEventScope, ErrorPreset[]> = {
     client: [
-        { value: 'connection-failed', label: '连接失败', message: 'WebSocket 连接失败' },
-        { value: 'network-disconnect', label: '网络中断', message: '客户端网络连接已中断' },
-        { value: 'protocol-error', label: '协议错误', message: '客户端检测到 WebSocket 协议错误' },
-        { value: 'timeout', label: '连接超时', message: 'WebSocket 连接超时' },
+        { value: 'connection-failed', label: 'connectionFailure', message: 'webSocketFailed' },
+        { value: 'network-disconnect', label: 'networkInterruption', message: 'clientNetworkLost' },
+        { value: 'protocol-error', label: 'protocolError', message: 'clientProtocolError' },
+        { value: 'timeout', label: 'connectionTimeout', message: 'webSocketTimedOut' },
     ],
     server: [
-        { value: 'message-format', label: '消息格式错误', message: '服务器返回了无法解析的消息' },
-        { value: 'internal-error', label: '服务内部错误', message: '服务器发生内部错误' },
-        { value: 'resource-exhausted', label: '服务资源不足', message: '服务器资源暂时不可用' },
-        { value: 'service-restart', label: '服务重启', message: '服务器正在重新启动' },
+        { value: 'message-format', label: 'invalidFormat', message: 'unreadableMessage' },
+        { value: 'internal-error', label: 'internalError', message: 'serverInternalError' },
+        { value: 'resource-exhausted', label: 'insufficientResources', message: 'resourcesUnavailable' },
+        { value: 'service-restart', label: 'serverRestart', message: 'serverRestarting' },
     ],
 };
+
+const resultMessages = {
+    '后台连接已断开，请重新打开调试器': 'backgroundLost',
+    '后台连接不可用，请重新打开调试器': 'backgroundUnavailable',
+    '模拟操作响应超时，请确认当前页面或 Worker 仍在运行': 'simulationNoResponse',
+    当前连接已不存在: 'connectionMissing',
+    当前连接未处于连接状态: 'connectionNotOpen',
+    '当前连接缺少 WebSocket 地址，无法安全定位': 'missingUrl',
+    '模拟消息不能超过 1 MB': 'messageTooLarge',
+    '客户端主动关闭仅支持代码 1000 或 3000-4999': 'invalidClientCode',
+    '关闭原因不能超过 123 字节': 'closeReasonTooLong',
+    '当前连接实例映射尚未就绪，请稍后重试': 'mappingNotReady',
+    当前连接实例映射已失效: 'mappingExpired',
+    当前连接实例已失效: 'instanceExpired',
+    目标运行时未返回执行结果: 'missingResult',
+    模拟操作执行失败: 'simulationFailed',
+    模拟操作执行超时: 'simulationTimeout',
+    消息已通过真实连接发送: 'messageSent',
+    模拟消息已分发给业务监听器: 'messageDispatched',
+    已通过真实连接发起关闭握手: 'closeStarted',
+    模拟事件已分发给业务监听器: 'eventDispatched',
+    演示消息已发送: 'demoSent',
+    演示事件已分发给业务监听器: 'demoDispatched',
+} as const satisfies Record<string, MessageKey>;
+
+function translateSimulationResult(message: string): string {
+    return Object.hasOwn(resultMessages, message) ? t(resultMessages[message as keyof typeof resultMessages]) : message;
+}
 
 /** 提供真实发送、模拟接收以及客户端和服务端事件调试。 */
 export const SimulationPanel = ({ connection, pending, result, onClose, onExecute }: SimulationPanelProps) => {
@@ -58,10 +87,13 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
     const [eventScope, setEventScope] = useState<SystemEventScope>('client');
     const [eventKind, setEventKind] = useState<SystemEventKind>('close');
     const [closeCode, setCloseCode] = useState(1000);
-    const [closeReason, setCloseReason] = useState('客户端主动关闭');
+    const [customCloseReason, setCloseReason] = useState<string | null>(null);
+    const closeReason = customCloseReason ?? t(eventScope === 'client' ? 'clientClosed' : 'serverClosed');
     const [errorPreset, setErrorPreset] = useState(ERROR_PRESETS.client[0]!.value);
-    const [errorMessage, setErrorMessage] = useState(ERROR_PRESETS.client[0]!.message);
-    const [validationError, setValidationError] = useState<string | null>(null);
+    const [customErrorMessage, setErrorMessage] = useState<string | null>(null);
+    const preset = ERROR_PRESETS[eventScope].find((item) => item.value === errorPreset)!;
+    const errorMessage = customErrorMessage ?? t(preset.message);
+    const [validationError, setValidationError] = useState<MessageKey | null>(null);
     const [resultVisible, setResultVisible] = useState(true);
 
     /** 清除当前校验和上一次操作反馈。 */
@@ -73,7 +105,7 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
     /** 校验输入并向当前连接提交模拟操作。 */
     const submit = (): void => {
         if (tab !== 'system' && payload.length === 0) {
-            setValidationError('请输入需要发送或模拟接收的消息内容');
+            setValidationError('enterPayload');
             setResultVisible(false);
             return;
         }
@@ -81,15 +113,13 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
             const validRange = Number.isInteger(closeCode) && closeCode >= 1000 && closeCode <= 4999;
             const validClientCode = closeCode === 1000 || (closeCode >= 3000 && closeCode <= 4999);
             if (!validRange || (eventScope === 'client' && !validClientCode)) {
-                setValidationError(
-                    eventScope === 'client' ? '客户端关闭代码仅支持 1000 或 3000-4999' : '关闭代码必须为 1000-4999',
-                );
+                setValidationError(eventScope === 'client' ? 'clientCloseCodeRange' : 'closeCodeRange');
                 setResultVisible(false);
                 return;
             }
         }
         if (tab === 'system' && eventKind === 'error' && errorMessage.trim().length === 0) {
-            setValidationError('请输入错误信息');
+            setValidationError('enterError');
             setResultVisible(false);
             return;
         }
@@ -114,8 +144,8 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
         const preset = ERROR_PRESETS[scope][0]!;
         setEventScope(scope);
         setErrorPreset(preset.value);
-        setErrorMessage(preset.message);
-        setCloseReason(scope === 'client' ? '客户端主动关闭' : '服务器主动关闭连接');
+        setErrorMessage(null);
+        setCloseReason(null);
         clearFeedback();
     };
 
@@ -124,7 +154,7 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
         const preset = ERROR_PRESETS[eventScope].find((item) => item.value === value);
         if (!preset) return;
         setErrorPreset(value);
-        setErrorMessage(preset.message);
+        setErrorMessage(null);
         clearFeedback();
     };
 
@@ -138,27 +168,27 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
     const systemActionLabel =
         eventKind === 'close'
             ? eventScope === 'client'
-                ? '关闭客户端连接'
-                : '模拟服务端关闭'
+                ? t('closeClient')
+                : t('simulateServerClose')
             : eventScope === 'client'
-              ? '触发客户端错误'
-              : '模拟服务端错误';
+              ? t('triggerClientError')
+              : t('simulateServerError');
 
     const notice =
         tab === 'send'
-            ? '该操作会通过真实 WebSocket 发送到服务器，可能改变业务数据。'
+            ? t('sendWarning')
             : tab === 'receive'
-              ? '该操作会向当前 WebSocket 派发消息，页面或 Worker 中的业务监听器会真实收到。'
+              ? t('receiveWarning')
               : eventScope === 'client' && eventKind === 'close'
-                ? '该操作会调用真实 WebSocket.close()，关闭当前连接并通知服务器。'
-                : '该操作仅向业务监听器派发模拟事件，不代表服务器或底层连接状态真实改变。';
+                ? t('closeWarning')
+                : t('syntheticWarning');
 
     return (
         <aside className="frame-detail simulation-panel">
             <section className="detail-section">
                 <div className="detail-heading">
-                    <h2>消息模拟</h2>
-                    <button className="bare-button" onClick={onClose} aria-label="关闭消息模拟" type="button">
+                    <h2>{t('simulator')}</h2>
+                    <button className="bare-button" onClick={onClose} aria-label={t('closeSimulator')} type="button">
                         <X size={17} />
                     </button>
                 </div>
@@ -168,18 +198,18 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                         <dd title={connection.url}>{connection.url}</dd>
                     </div>
                     <div>
-                        <dt>运行环境</dt>
+                        <dt>{t('context')}</dt>
                         <dd>{targetTypeLabel(connection.targetType)}</dd>
                     </div>
                     <div>
-                        <dt>状态</dt>
-                        <dd className="direction-received">● 已连接</dd>
+                        <dt>{t('status')}</dt>
+                        <dd className="direction-received">{t('connected')}</dd>
                     </div>
                 </dl>
             </section>
 
             <section className="payload-section simulation-body">
-                <div className="detail-tabs simulation-mode-tabs" role="tablist" aria-label="消息模拟类型">
+                <div className="detail-tabs simulation-mode-tabs" role="tablist" aria-label={t('simulationMode')}>
                     {TABS.map(({ value, label, icon: Icon }) => (
                         <button
                             aria-selected={tab === value}
@@ -190,7 +220,7 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                             type="button"
                         >
                             <Icon size={14} />
-                            {label}
+                            {t(label)}
                         </button>
                     ))}
                 </div>
@@ -199,7 +229,7 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                     {tab === 'system' ? (
                         <>
                             <div className="simulation-scope-block">
-                                <div className="simulation-scope-tabs" role="tablist" aria-label="事件来源">
+                                <div className="simulation-scope-tabs" role="tablist" aria-label={t('eventSource')}>
                                     <button
                                         aria-selected={eventScope === 'client'}
                                         className={eventScope === 'client' ? 'is-active' : ''}
@@ -207,7 +237,8 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                                         role="tab"
                                         type="button"
                                     >
-                                        <Monitor size={14} /> 客户端事件
+                                        <Monitor size={14} />
+                                        {t('clientEvent')}
                                     </button>
                                     <button
                                         aria-selected={eventScope === 'server'}
@@ -216,17 +247,16 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                                         role="tab"
                                         type="button"
                                     >
-                                        <Server size={14} /> 服务端事件
+                                        <Server size={14} />
+                                        {t('serverEvent')}
                                     </button>
                                 </div>
                                 <p className="simulation-scope-copy">
-                                    {eventScope === 'client'
-                                        ? '模拟由当前客户端主动触发的连接行为。'
-                                        : '模拟业务代码感知到的服务器侧连接事件。'}
+                                    {eventScope === 'client' ? t('clientEventHint') : t('serverEventHint')}
                                 </p>
                             </div>
                             <label className="simulation-field">
-                                <span>事件类型</span>
+                                <span>{t('eventType')}</span>
                                 <select
                                     value={eventKind}
                                     onChange={(event) => {
@@ -234,14 +264,14 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                                         clearFeedback();
                                     }}
                                 >
-                                    <option value="close">关闭事件</option>
-                                    <option value="error">错误事件</option>
+                                    <option value="close">{t('closeEvent')}</option>
+                                    <option value="error">{t('errorEvent')}</option>
                                 </select>
                             </label>
                             {eventKind === 'close' ? (
                                 <div className="simulation-close-fields">
                                     <label className="simulation-field">
-                                        <span>关闭代码</span>
+                                        <span>{t('closeCode')}</span>
                                         <input
                                             max={4999}
                                             min={1000}
@@ -254,7 +284,7 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                                         />
                                     </label>
                                     <label className="simulation-field">
-                                        <span>关闭原因</span>
+                                        <span>{t('closeReason')}</span>
                                         <input
                                             maxLength={123}
                                             onChange={(event) => {
@@ -268,20 +298,20 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                             ) : (
                                 <>
                                     <label className="simulation-field">
-                                        <span>错误场景</span>
+                                        <span>{t('errorScenario')}</span>
                                         <select
                                             value={errorPreset}
                                             onChange={(event) => chooseErrorPreset(event.target.value)}
                                         >
                                             {ERROR_PRESETS[eventScope].map((preset) => (
                                                 <option key={preset.value} value={preset.value}>
-                                                    {preset.label}
+                                                    {t(preset.label)}
                                                 </option>
                                             ))}
                                         </select>
                                     </label>
                                     <label className="simulation-field">
-                                        <span>错误信息</span>
+                                        <span>{t('errorMessage')}</span>
                                         <input
                                             onChange={(event) => {
                                                 setErrorMessage(event.target.value);
@@ -295,17 +325,13 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                         </>
                     ) : (
                         <label className="simulation-field simulation-payload">
-                            <span>消息内容</span>
+                            <span>{t('messageContent')}</span>
                             <textarea
                                 onChange={(event) => {
                                     setPayload(event.target.value);
                                     clearFeedback();
                                 }}
-                                placeholder={
-                                    tab === 'send'
-                                        ? '输入发送到服务器的文本或 JSON'
-                                        : '输入分发给业务监听器的文本或 JSON'
-                                }
+                                placeholder={tab === 'send' ? t('sendPlaceholder') : t('receivePlaceholder')}
                                 spellCheck={false}
                                 value={payload}
                             />
@@ -319,13 +345,13 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
 
                     {validationError && (
                         <p className="simulation-result is-error" role="alert">
-                            {validationError}
+                            {t(validationError)}
                         </p>
                     )}
 
                     {resultVisible && result && (
                         <p className={`simulation-result ${result.success ? 'is-success' : 'is-error'}`} role="status">
-                            {result.message}
+                            {translateSimulationResult(result.message)}
                         </p>
                     )}
 
@@ -338,11 +364,11 @@ export const SimulationPanel = ({ connection, pending, result, onClose, onExecut
                             <Zap size={15} />
                         )}
                         {pending
-                            ? '执行中…'
+                            ? t('running')
                             : tab === 'send'
-                              ? '发送到服务器'
+                              ? t('sendToServer')
                               : tab === 'receive'
-                                ? '模拟接收消息'
+                                ? t('simulateIncoming')
                                 : systemActionLabel}
                     </button>
                 </div>
