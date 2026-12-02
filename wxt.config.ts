@@ -16,6 +16,7 @@ export default defineConfig({
             ? {
                   permissions: [
                       'activeTab',
+                      'storage',
                       'scripting',
                       'webRequest',
                       'webRequestBlocking',
@@ -30,7 +31,7 @@ export default defineConfig({
                       },
                   },
               }
-            : { minimum_chrome_version: '125', permissions: ['debugger', 'tabs'] }),
+            : { minimum_chrome_version: '125', permissions: ['debugger', 'tabs', 'storage'] }),
         action: {
             default_title: '__MSG_actionTitle__',
             default_icon: {

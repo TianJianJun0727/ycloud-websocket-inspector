@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useSyncExternalStore, useEffect, useMemo, useRef, useState } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
+import { browser } from 'wxt/browser';
 
 import { t, getLanguage, subscribeLanguage } from '../../i18n/index';
 import { FRAME_STORE_LIMITS } from '../../lib/frame-store';
@@ -12,6 +13,7 @@ import {
     orderRecentFrames,
     resolveConnectionRecords,
 } from '../../lib/inspector-utils';
+import { savePreference, type SavedPreferences } from '../../lib/preferences';
 import type {
     CaptureDiagnostic,
     CaptureTarget,
@@ -29,7 +31,12 @@ import { FrameDetail } from './components/FrameDetail';
 import { FrameToolbar } from './components/FrameToolbar';
 import { InspectorHeader } from './components/InspectorHeader';
 import { SimulationPanel, type SimulationDraft } from './components/SimulationPanel';
-import { collectConnectionDomains, filterConnections, parseConnectionListFilters } from './connection-list-filter';
+import {
+    collectConnectionDomains,
+    filterConnections,
+    parseConnectionListFilters,
+    serializeConnectionListFilters,
+} from './connection-list-filter';
 import { parseConnectionGroup, parseConnectionListSort, sortConnections } from './connection-list-sort';
 import { createDemoPort } from './demo-port';
 import { buildConnections } from './inspector-helpers';
@@ -43,6 +50,7 @@ import {
     type ColorMode,
     type ThemePreference,
 } from './theme';
+import { useSavedPreference } from './use-saved-preference';
 import { VirtualizedFrameTable, type FrameNavigation } from './VirtualizedFrameTable';
 
 const LIMITS = FRAME_STORE_LIMITS;
@@ -70,17 +78,10 @@ const INITIAL_RUNTIME: RuntimeState = {
     disconnected: false,
 };
 const DEFAULT_FILTER: ConnectionFilter = { direction: 'all', search: '' };
-const savedScanIntervalMs = Number(localStorage.getItem('ycloud-ws-scan-interval'));
-const INITIAL_SCAN_INTERVAL_MS = SCAN_INTERVAL_OPTIONS.includes(savedScanIntervalMs)
-    ? savedScanIntervalMs
-    : DEFAULT_SCAN_INTERVAL_MS;
-const DISPLAY_SETTINGS_KEY = 'ycloud-ws-display-settings-v1';
-
 /** 从本地存储安全恢复消息显示设置。 */
-const readDisplaySettings = (): typeof DEFAULT_DISPLAY_SETTINGS => {
+const readDisplaySettings = (raw?: string): typeof DEFAULT_DISPLAY_SETTINGS => {
     const defaults = DEFAULT_DISPLAY_SETTINGS;
     try {
-        const raw = localStorage.getItem(DISPLAY_SETTINGS_KEY);
         if (!raw) return defaults;
         const parsed: unknown = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object') return defaults;
@@ -96,11 +97,9 @@ const readDisplaySettings = (): typeof DEFAULT_DISPLAY_SETTINGS => {
     }
 };
 
-const INITIAL_DISPLAY_SETTINGS = readDisplaySettings();
-
 /** 将 Chrome Runtime Port 收敛为 Inspector 与演示环境共用的通信接口。 */
 const createRuntimePort = (): InspectorPort | null => {
-    const runtimePort = window.chrome?.runtime?.connect?.({ name: 'shared-worker-ws-inspector' });
+    const runtimePort = browser?.runtime?.connect?.({ name: 'shared-worker-ws-inspector' });
     if (!runtimePort) return null;
     return {
         onMessage: {
@@ -159,7 +158,16 @@ const reduceRuntimeMessage = (runtime: RuntimeState, message: InspectorMessage):
 };
 
 /** 组织 Inspector 状态和副作用，将具体视图交给独立 TSX 组件。 */
-export const App = () => {
+export const App = ({ saved }: { saved: SavedPreferences }) => {
+    const storedInterval = Number(saved.get('scan-interval'));
+    const initialInterval = SCAN_INTERVAL_OPTIONS.includes(storedInterval) ? storedInterval : DEFAULT_SCAN_INTERVAL_MS;
+    const [displaySettings, setDisplaySettings] = useSavedPreference(
+        'display-settings-v1',
+        () => readDisplaySettings(saved.get('display-settings-v1')),
+        JSON.stringify,
+    );
+    const { hideHeartbeat, showMetadata, heartbeatMessages: heartbeatMessagesText } = displaySettings;
+
     const { locale, preference: language } = useSyncExternalStore(subscribeLanguage, getLanguage);
     useEffect(() => {
         document.documentElement.lang = locale;
@@ -175,29 +183,36 @@ export const App = () => {
     const simulationTimeoutRef = useRef<number | null>(null);
     const activeSimulationIdRef = useRef<string | null>(null);
     const [runtime, setRuntime] = useState<RuntimeState>(INITIAL_RUNTIME);
-    const [scanIntervalMs, setScanIntervalMs] = useState(INITIAL_SCAN_INTERVAL_MS);
+    const [scanIntervalMs, setScanIntervalMs] = useState(initialInterval);
     const [diagnosticTick, setDiagnosticTick] = useState(0);
     const [selectedConnection, setSelectedConnection] = useState<string | null>(null);
-    const [connectionFilters, setConnectionFilters] = useState(() =>
-        parseConnectionListFilters(localStorage.getItem('ycloud-ws-connection-filters-v1')),
+    const [connectionFilters, setConnectionFilters] = useSavedPreference(
+        'connection-filters-v1',
+        () => parseConnectionListFilters(saved.get('connection-filters-v1') ?? null),
+        serializeConnectionListFilters,
     );
-    const [connectionGroup, setConnectionGroup] = useState(() =>
-        parseConnectionGroup(localStorage.getItem('ycloud-ws-connection-group-v1')),
+    const [connectionGroup, setConnectionGroup] = useSavedPreference(
+        'connection-group-v1',
+        () => parseConnectionGroup(saved.get('connection-group-v1') ?? null),
+        String,
     );
-    const [connectionSort, setConnectionSort] = useState(() =>
-        parseConnectionListSort(localStorage.getItem('ycloud-ws-connection-sort-v2')),
+    const [connectionSort, setConnectionSort] = useSavedPreference(
+        'connection-sort-v2',
+        () => parseConnectionListSort(saved.get('connection-sort-v2') ?? null),
+        JSON.stringify,
     );
     const [selectedFrameId, setSelectedFrameId] = useState<number | null>(null);
     const [filters, setFilters] = useState<Record<string, ConnectionFilter>>({});
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(() =>
-        localStorage.getItem('ycloud-ws-frame-sort-v1') === 'desc' ? 'desc' : 'asc',
+    const [sortOrder, setSortOrder] = useSavedPreference<'asc' | 'desc'>(
+        'frame-sort-v1',
+        () => (saved.get('frame-sort-v1') === 'desc' ? 'desc' : 'asc'),
+        String,
     );
-    const [themePreference, setThemePreference] = useState<ThemePreference>(readThemePreference);
+    const [themePreference, setThemePreference] = useState<ThemePreference>(() =>
+        readThemePreference(saved.get('theme')),
+    );
     const [season, setSeason] = useState(() => resolveThemeSeason(themePreference));
-    const [hideHeartbeat, setHideHeartbeat] = useState(INITIAL_DISPLAY_SETTINGS.hideHeartbeat);
-    const [heartbeatMessagesText, setHeartbeatMessagesText] = useState(INITIAL_DISPLAY_SETTINGS.heartbeatMessages);
-    const [showMetadata, setShowMetadata] = useState(INITIAL_DISPLAY_SETTINGS.showMetadata);
-    const [colorMode, setColorMode] = useState<ColorMode>(readColorMode);
+    const [colorMode, setColorMode] = useState<ColorMode>(() => readColorMode(saved.get('color-mode')));
     const dark = useSyncExternalStore(subscribeSystemColor, () => resolveDarkMode(colorMode));
     const [followLatest, setFollowLatest] = useState(true);
     const [copied, setCopied] = useState(false);
@@ -295,44 +310,14 @@ export const App = () => {
         setThemePreference(value);
         const nextSeason = resolveThemeSeason(value);
         setSeason(nextSeason);
-        localStorage.setItem('ycloud-ws-theme', value);
+        void savePreference('theme', value);
     }, []);
 
     /** 应用并持久化亮色、暗色或跟随系统的外观偏好。 */
     const chooseColorMode = useCallback((value: ColorMode): void => {
         setColorMode(value);
-        localStorage.setItem('ycloud-ws-color-mode', value);
+        void savePreference('color-mode', value);
     }, []);
-
-    useEffect(() => {
-        localStorage.setItem('ycloud-ws-connection-sort-v2', JSON.stringify(connectionSort));
-    }, [connectionSort]);
-
-    useEffect(() => {
-        localStorage.setItem('ycloud-ws-connection-group-v1', connectionGroup);
-    }, [connectionGroup]);
-
-    useEffect(() => {
-        localStorage.setItem(
-            'ycloud-ws-connection-filters-v1',
-            JSON.stringify({
-                targetTypes: connectionFilters.targetTypes,
-                statuses: connectionFilters.statuses,
-                domains: connectionFilters.domains,
-            }),
-        );
-    }, [connectionFilters.domains, connectionFilters.statuses, connectionFilters.targetTypes]);
-
-    useEffect(() => {
-        localStorage.setItem('ycloud-ws-frame-sort-v1', sortOrder);
-    }, [sortOrder]);
-
-    useEffect(() => {
-        localStorage.setItem(
-            DISPLAY_SETTINGS_KEY,
-            JSON.stringify({ hideHeartbeat, heartbeatMessages: heartbeatMessagesText, showMetadata }),
-        );
-    }, [heartbeatMessagesText, hideHeartbeat, showMetadata]);
 
     useEffect(() => {
         const port = demo ? createDemoPort() : createRuntimePort();
@@ -341,7 +326,7 @@ export const App = () => {
             setRuntime((current) => ({ ...current, scanning: false, disconnected: true }));
             return;
         }
-        port.postMessage({ type: 'set-scan-interval', intervalMs: INITIAL_SCAN_INTERVAL_MS });
+        port.postMessage({ type: 'set-scan-interval', intervalMs: initialInterval });
         port.onMessage.addListener((message) => {
             if (message.type === 'simulation-result' && message.simulationResult) {
                 if (message.simulationResult.operationId !== activeSimulationIdRef.current) return;
@@ -557,7 +542,7 @@ export const App = () => {
     /** 保存扫描周期，并立即通知后台重建周期扫描定时器。 */
     const updateScanInterval = (intervalMs: number): void => {
         setScanIntervalMs(intervalMs);
-        localStorage.setItem('ycloud-ws-scan-interval', String(intervalMs));
+        void savePreference('scan-interval', String(intervalMs));
         send({ type: 'set-scan-interval', intervalMs });
     };
 
@@ -576,9 +561,13 @@ export const App = () => {
                 scanning={runtime.scanning}
                 showMetadata={showMetadata}
                 onColorModeChange={chooseColorMode}
-                onHeartbeatMessagesChange={setHeartbeatMessagesText}
-                onHideHeartbeatChange={setHideHeartbeat}
-                onMetadataChange={setShowMetadata}
+                onHeartbeatMessagesChange={(heartbeatMessages) =>
+                    setDisplaySettings((current) => ({ ...current, heartbeatMessages }))
+                }
+                onHideHeartbeatChange={(hideHeartbeat) =>
+                    setDisplaySettings((current) => ({ ...current, hideHeartbeat }))
+                }
+                onMetadataChange={(showMetadata) => setDisplaySettings((current) => ({ ...current, showMetadata }))}
                 onScanIntervalChange={updateScanInterval}
                 onThemeChange={chooseTheme}
                 onRescan={() => send({ type: 'rescan' })}

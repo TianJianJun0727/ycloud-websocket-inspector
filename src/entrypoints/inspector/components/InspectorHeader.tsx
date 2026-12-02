@@ -12,6 +12,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { browser } from 'wxt/browser';
 
 import { version as buildVersion } from '../../../../package.json';
 import { type MessageKey, t, languages, setLanguage, type Locale, type LanguagePreference } from '../../../i18n/index';
@@ -41,7 +42,7 @@ interface InspectorHeaderProps {
 }
 
 const docsBaseUrl = 'https://github.com/TianJianJun0727/ycloud-websocket-inspector/blob/main';
-const extensionVersion = globalThis.chrome?.runtime?.getManifest?.().version ?? buildVersion;
+const extensionVersion = browser?.runtime?.getManifest?.().version ?? buildVersion;
 
 const COLOR_MODES: Array<{ value: ColorMode; label: MessageKey; icon: typeof Monitor }> = [
     { value: 'system', label: 'system', icon: Monitor },

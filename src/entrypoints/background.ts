@@ -1,3 +1,5 @@
+import { browser } from 'wxt/browser';
+
 import { startFirefoxBackground } from '../lib/firefox/background';
 import {
     clearStoredConnection,
@@ -1232,7 +1234,7 @@ export default defineBackground(() => {
             attachedTargets.has(target.id) ||
             initializingTargetIds.has(target.id) ||
             blockedTargetIds.has(target.id) ||
-            target.url?.startsWith(chrome.runtime.getURL(''))
+            target.url?.startsWith(browser.runtime.getURL('/'))
         ) {
             return;
         }
@@ -1306,7 +1308,7 @@ export default defineBackground(() => {
             attachedTargets.has(target.id) ||
             initializingTargetIds.has(target.id) ||
             blockedTargetIds.has(target.id) ||
-            target.url?.startsWith(chrome.runtime.getURL(''))
+            target.url?.startsWith(browser.runtime.getURL('/'))
         ) {
             return false;
         }
@@ -1744,7 +1746,7 @@ export default defineBackground(() => {
         pushDiagnostic('warning', '调试目标已断开: ' + reason, targetId);
         broadcast();
     });
-    chrome.runtime.onConnect.addListener((port) => {
+    browser.runtime.onConnect.addListener((port) => {
         if (port.name !== PORT_NAME) return;
         if (detachTimer) {
             clearTimeout(detachTimer);
@@ -1879,19 +1881,19 @@ export default defineBackground(() => {
             scheduleDetach();
         });
     });
-    chrome.action.onClicked.addListener(async () => {
-        const candidates = ['inspector.html', 'inspector/index.html'];
-        for (const relative of candidates) {
-            const target = chrome.runtime.getURL(relative);
-            const existingTabs = await chrome.tabs.query({ url: target });
+    browser.action.onClicked.addListener(async () => {
+        const inspectorUrl = browser.runtime.getURL('/inspector.html');
+        const candidates = [inspectorUrl, new URL('inspector/index.html', inspectorUrl).href];
+        for (const target of candidates) {
+            const existingTabs = await browser.tabs.query({ url: target });
             if (existingTabs[0]?.id) {
-                await chrome.tabs.update(existingTabs[0].id, { active: true });
+                await browser.tabs.update(existingTabs[0].id, { active: true });
                 if (existingTabs[0].windowId) {
-                    await chrome.windows.update(existingTabs[0].windowId, { focused: true });
+                    await browser.windows.update(existingTabs[0].windowId, { focused: true });
                 }
                 return;
             }
         }
-        await chrome.tabs.create({ url: chrome.runtime.getURL(candidates[0]!) });
+        await browser.tabs.create({ url: inspectorUrl });
     });
 });

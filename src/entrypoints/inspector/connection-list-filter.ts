@@ -19,6 +19,9 @@ export const DEFAULT_CONNECTION_LIST_FILTERS: ConnectionListFilters = {
     domains: [],
 };
 
+export const serializeConnectionListFilters = ({ targetTypes, statuses, domains }: ConnectionListFilters) =>
+    JSON.stringify({ targetTypes, statuses, domains });
+
 /** 从本地存储安全恢复高级筛选，搜索词保持为临时状态。 */
 export const parseConnectionListFilters = (value: string | null): ConnectionListFilters => {
     if (!value) return DEFAULT_CONNECTION_LIST_FILTERS;
