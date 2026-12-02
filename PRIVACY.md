@@ -1,6 +1,6 @@
 # Privacy Policy / 隐私政策
 
-Last updated: September 4, 2026
+Last updated: December 2, 2026
 
 ## English
 
@@ -24,7 +24,9 @@ Users can clear captured messages from the debugger. Removing the extension or c
 
 ### Permissions
 
-The `debugger` permission is used to connect to eligible browser debugging targets and inspect WebSocket traffic. The `tabs` permission is used to associate connections with their owning tabs and domains.
+On Chromium, the `debugger` permission connects to eligible debugging targets and the `tabs` permission associates connections with their tabs and domains.
+
+On Firefox, clicking the toolbar action requests access to the selected site. While the Inspector is open, scripting and web request permissions let it observe the selected document and instrument eligible same-origin Worker scripts. Captured text and connection metadata are held in session memory. Choosing Send or Close in the simulator acts on the selected WebSocket and its original server.
 
 ### Remote code
 
@@ -56,7 +58,9 @@ YCloud WebSocket 调试器是一款开发者工具。仅当用户主动打开调
 
 ### 权限
 
-`debugger` 权限用于连接可调试的浏览器目标并检查 WebSocket 流量。`tabs` 权限用于将连接与所属标签页和域名关联。
+Chromium 版使用 `debugger` 权限连接调试目标，并通过 `tabs` 权限将连接与所属标签页和域名关联。
+
+在 Firefox 中，点击工具栏图标时会请求访问所选站点。Inspector 打开期间，扩展使用脚本和网络请求权限监听所选页面，并在符合条件的同源 Worker 脚本中加入本地监听代码。文本消息和连接信息保存在会话内存中。模拟面板中的真实发送和关闭操作会作用于所选连接及其原始服务器。
 
 ### 远程代码
 

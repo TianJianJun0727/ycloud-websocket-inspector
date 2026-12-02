@@ -13,6 +13,16 @@
 Chrome 会显示调试器相关提示，这是 chrome.debugger 权限的正常安全提示。关闭
 Inspector 页面约 5 秒后，扩展会主动断开全部调试目标；重新打开页面会再次扫描。
 
+## Firefox 本地验证版
+
+运行 `bun run build:firefox`，在 Firefox 140 或更高版本的 `about:debugging#/runtime/this-firefox` 页面点击「临时载入附加组件」，选择 `.output/firefox-mv3/manifest.json`。在要调试的标签页点击工具栏图标，允许访问该站点，再在业务页面建立或重建连接。关闭 Inspector 即结束监听。
+
+Firefox 版展示当前标签页的新 WebSocket，以及调试期间从同源 HTTP(S) JavaScript 响应启动的 Dedicated Worker 和 SharedWorker 的文本收发。SharedWorker 可以有多个标签页客户端，按实际连接实例显示一次。模拟面板支持真实发送、真实关闭和向应用监听器分发接收、错误、关闭事件。模拟需要 HTTPS 或 localhost 等安全上下文。
+
+已运行但未登记的连接和 Worker、Blob Worker、二进制消息均不在本版的覆盖范围内。模块依赖在其 JavaScript 响应可过滤时也能捕获。浏览器缓存、跨源脚本及无法安全插入钩子的入口可能漏抓。只刷新一个标签页时，其他客户端仍可能持有原 SharedWorker。
+
+Firefox 的帧在 Inspector 会话内保存在内存中，最多保留 10,000 条、约 32 MiB 正文；达到上限时淘汰最早记录。数据不会上传。以下针对 CDP、IndexedDB 与容量的说明适用于 Chromium 版。
+
 ## 使用
 
 - Inspector 默认按浏览器的首选语言列表匹配，支持简体中文、繁体中文、英语、日语、韩语、西班牙语、葡萄牙语（巴西）、法语和德语。没有匹配时使用英语。
