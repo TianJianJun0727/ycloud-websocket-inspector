@@ -67,6 +67,7 @@ export interface SocketRecord {
     closedAt: number | null;
     status: 'connecting' | 'open' | 'closed';
     urlSource?: 'runtime';
+    waitingForRequestId?: boolean;
     runtimeId?: string;
     executionContextId?: number;
 }

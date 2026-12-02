@@ -1,7 +1,6 @@
 # YCloud WebSocket 调试器
 
-用于本地监听普通页面、Web Worker 与 SharedWorker WebSocket 消息的 Chrome 扩展。它不会修改业务页面、
-业务 WebSocket 或业务页面存储；捕获记录只保存在扩展自身的 IndexedDB。
+用于本地监听普通页面、Web Worker 与 SharedWorker WebSocket 消息的 Chrome 扩展。调试期间在目标运行环境登记连接实例，供抓包记录与模拟操作对应。抓包不改变业务消息传递或业务页面存储，捕获记录只保存在扩展自身的 IndexedDB。
 
 ## 本地安装
 
@@ -73,5 +72,4 @@ Inspector 页面约 5 秒后，扩展会主动断开全部调试目标；重新�
 
 高流量批处理、按连接管理和可调整详情面板参考了开源项目
 [websocket-devtools](https://github.com/law-chain-hot/websocket-devtools) 的设计思路。
-本工具通过 Chrome 调试目标提供显式消息模拟，不采用页面脚本注入、消息阻断、自动去重或
-高流量自动停监控能力，避免静默改变或丢弃用于一致性验证的原始 WebSocket 消息。
+本工具通过 Chrome 调试目标提供显式消息模拟，不采用消息阻断、自动去重或高流量自动停监控能力，避免静默改变或丢弃用于一致性验证的原始 WebSocket 消息。
