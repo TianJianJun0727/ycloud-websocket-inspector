@@ -210,5 +210,12 @@
     "text": "텍스트",
     "webWorker": "Web Worker",
     "sharedWorker": "SharedWorker",
-    "catalogLocale": "ko"
+    "catalogLocale": "ko",
+    "connectionAddresses": "연결 주소",
+    "socketAddress": "WebSocket 주소",
+    "contextAddress": "연결을 만든 페이지 또는 워커 주소",
+    "copyFailed": "주소를 복사하지 못했습니다",
+    "matchingFrames": "일치하는 메시지",
+    "resetMessageFilters": "메시지 필터 초기화",
+    "exportFormat": "내보내기 형식"
 }

@@ -210,5 +210,12 @@
     "text": "Texte",
     "webWorker": "Web Worker",
     "sharedWorker": "SharedWorker",
-    "catalogLocale": "fr"
+    "catalogLocale": "fr",
+    "connectionAddresses": "Adresses de la connexion",
+    "socketAddress": "URL du WebSocket",
+    "contextAddress": "URL du contexte",
+    "copyFailed": "Impossible de copier l’adresse",
+    "matchingFrames": "Messages correspondants",
+    "resetMessageFilters": "Réinitialiser les filtres des messages",
+    "exportFormat": "Format d’export"
 }

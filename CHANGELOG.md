@@ -1,640 +1,1149 @@
 # Changelog · 更新日志
 
-Dates refer to commits in this repository. The extension version was reset from 0.6.6 to 0.0.1 on September 3, 2026. Tags for the earlier series use the `legacy/` prefix.
-
-日期取自对应版本的 Git 提交。2026 年 9 月 3 日，扩展版本号从 0.6.6 重置为 0.0.1。重置前的开发版本使用带 `legacy/` 前缀的标签。
-
-## 0.0.6 · 2026-12-02
-
-<details>
-<summary>English</summary>
-
-The Inspector now runs on Svelte 5 with shadcn-svelte controls. The WXT storage layer migrates existing preferences and only writes changes you make. Seasonal verses now come from each language’s own poetry.
-
-</details>
+## 0.0.7 · 2026-12-02
 
 <details>
 <summary>简体中文</summary>
 
-Inspector 迁移到 Svelte 5 和 shadcn-svelte。WXT 存储层会迁移已有偏好，只在修改后保存。四季诗句选自各语种原作。
+**新功能**
+
+- 焦点在连接或消息行时，按 `/` 跳到搜索框。筛选后显示匹配数与总数。在搜索框按 `Esc` 可同时清除关键词和方向筛选。
+- 点击连接名称旁的链接图标，可查看并分别复制完整的 WebSocket 地址和来源页面或 Worker 地址。
+- 按列表当前顺序导出符合筛选条件的全部消息。默认导出 JSON，也可选择每行一条消息的 NDJSON。
+
+**文档**
+
+- 使用指南补充了搜索快捷键、地址复制和两种导出格式的用法。
+
+</details>
+
+<details>
+<summary>English</summary>
+
+**New features**
+
+- Press `/` on a connection or frame row to focus search. Filters show the matching and total counts. Press `Esc` in the search field to clear both the text and direction filters.
+- Open the link beside the connection name to view and copy the full WebSocket URL and the URL of its page or Worker.
+- Export all matching frames in display order. Choose JSON or newline-delimited JSON (NDJSON), with one frame per line.
+
+**Documentation**
+
+- The guide now covers search shortcuts, address copying and both export formats.
 
 </details>
 
 <details>
 <summary>繁體中文</summary>
 
-Inspector 已改用 Svelte 5 與 shadcn-svelte。WXT 儲存層會移轉既有偏好，僅在修改後儲存。四季詩句選自各語言的原作。
+**新功能**
+
+- 在連線或訊息列按 `/` 可跳至搜尋欄。篩選後顯示符合筆數與總數，在搜尋欄按 `Esc` 可清除文字與方向篩選。
+- 點選連線名稱旁的連結圖示，可檢視並分別複製完整的 WebSocket 位址與來源頁面或 Worker 的位址。
+- 依清單顯示順序匯出所有符合條件的訊息，可選擇 JSON 或每行一筆的 NDJSON。
+
+**文件**
+
+- 使用指南新增搜尋快捷鍵、複製位址與兩種匯出格式的說明。
 
 </details>
 
 <details>
 <summary>日本語</summary>
 
-Inspector を Svelte 5 と shadcn-svelte に移行しました。既存の設定は WXT ストレージに引き継ぎ、変更時に保存します。季節ごとに各言語の詩を表示します。
+**新機能**
+
+- 接続行またはメッセージ行で `/` を押すと検索欄に移動します。絞り込み時は一致件数と総数を表示し、検索欄の `Esc` で文字列と方向の両方を解除できます。
+- 接続名の横のリンクから WebSocket の完全な URL と接続元のページまたは Worker の URL を確認し、個別にコピーできます。
+- 絞り込みに一致するすべてのメッセージを表示順に書き出します。JSON または 1 行 1 件の NDJSON を選べます。
+
+**ドキュメント**
+
+- ガイドに検索のショートカット、アドレスのコピー、2 種類の書き出し形式を追記しました。
 
 </details>
 
 <details>
 <summary>한국어</summary>
 
-Inspector를 Svelte 5와 shadcn-svelte로 전환했습니다. 기존 설정을 WXT 저장소로 옮기고 변경한 값만 저장합니다. 계절마다 각 언어의 시를 보여 줍니다.
+**새 기능**
+
+- 연결 또는 메시지 행에서 `/`를 누르면 검색창으로 이동합니다. 필터 적용 시 일치 건수와 전체 건수를 보여 주며 검색창에서 `Esc`를 누르면 텍스트와 방향 필터가 모두 해제됩니다.
+- 연결 이름 옆의 링크에서 전체 WebSocket URL과 연결을 만든 페이지 또는 Worker의 URL을 확인하고 각각 복사할 수 있습니다.
+- 필터와 일치하는 모든 메시지를 표시 순서대로 내보냅니다. JSON 또는 한 줄에 한 건씩 기록하는 NDJSON을 선택할 수 있습니다.
+
+**문서**
+
+- 사용 안내서에 검색 단축키, 주소 복사, 두 가지 내보내기 형식을 추가했습니다.
 
 </details>
 
 <details>
 <summary>Deutsch</summary>
 
-Der Inspector nutzt jetzt Svelte 5 und shadcn-svelte. Bestehende Einstellungen werden in den WXT-Speicher übernommen und nur bei Änderungen gespeichert. Die Jahreszeitenverse stammen aus der jeweiligen Sprachtradition.
+**Neue Funktionen**
+
+- Mit `/` aus einer Verbindungs- oder Nachrichtenzeile ins Suchfeld springen. Beim Filtern werden Treffer- und Gesamtzahl angezeigt. Im Suchfeld setzt `Esc` Text- und Richtungsfilter zurück.
+- Das Linksymbol neben dem Verbindungsnamen zeigt die vollständige WebSocket-URL und die URL der zugehörigen Seite oder des Workers. Beide lassen sich einzeln kopieren.
+- Alle Treffer in Anzeigereihenfolge als JSON oder NDJSON mit einer Nachricht pro Zeile exportieren.
+
+**Dokumentation**
+
+- Die Anleitung beschreibt die Suchkürzel, das Kopieren von Adressen und beide Exportformate.
 
 </details>
 
 <details>
 <summary>Español</summary>
 
-El Inspector utiliza Svelte 5 y shadcn-svelte. Las preferencias existentes se migran al almacenamiento de WXT y se guardan al modificarlas. Los versos de cada estación proceden de la poesía de cada idioma.
+**Novedades**
+
+- Pulsa `/` en una fila de conexión o mensaje para ir al buscador. Al filtrar se muestran las coincidencias y el total. En el buscador, `Esc` borra los filtros de texto y dirección.
+- El enlace junto al nombre de la conexión permite consultar y copiar por separado la URL completa del WebSocket y la de la página o el worker de origen.
+- Exporta todos los mensajes que coincidan en el orden mostrado. Elige JSON o NDJSON, con un mensaje por línea.
+
+**Documentación**
+
+- La guía explica los atajos de búsqueda, la copia de direcciones y ambos formatos de exportación.
 
 </details>
 
 <details>
 <summary>Français</summary>
 
-L’Inspector utilise désormais Svelte 5 et shadcn-svelte. Les préférences existantes sont reprises dans le stockage WXT et enregistrées lors des modifications. Les vers de saison sont issus de la poésie de chaque langue.
+**Nouveautés**
+
+- Sur une ligne de connexion ou de message, `/` place le curseur dans la recherche. Le filtre indique le nombre de résultats et le total. Dans le champ de recherche, `Échap` efface les filtres de texte et de sens.
+- Le lien à côté du nom de la connexion affiche l’URL complète du WebSocket et celle de la page ou du worker d’origine. Chacune peut être copiée séparément.
+- Exportez tous les messages correspondant au filtre dans l’ordre affiché, au format JSON ou NDJSON avec un message par ligne.
+
+**Documentation**
+
+- Le guide présente les raccourcis de recherche, la copie des adresses et les deux formats d’export.
 
 </details>
 
 <details>
 <summary>Português (Brasil)</summary>
 
-O Inspector passou a usar Svelte 5 e shadcn-svelte. As preferências existentes são migradas para o armazenamento do WXT e salvas quando alteradas. Os versos de cada estação vêm da tradição poética de cada idioma.
+**Novos recursos**
+
+- Pressione `/` em uma linha de conexão ou mensagem para ir à busca. O filtro mostra a quantidade de resultados e o total. No campo de busca, `Esc` limpa os filtros de texto e direção.
+- O link ao lado do nome da conexão mostra a URL completa do WebSocket e a URL da página ou do worker de origem. Cada endereço pode ser copiado separadamente.
+- Exporte todas as mensagens que correspondem ao filtro na ordem exibida. Escolha JSON ou NDJSON, com uma mensagem por linha.
+
+**Documentação**
+
+- O guia explica os atalhos de busca, a cópia de endereços e os dois formatos de exportação.
+
+</details>
+
+## 0.0.6 · 2026-12-02
+
+<details>
+<summary>简体中文</summary>
+
+**重构**
+
+- Inspector 界面迁移到 Svelte 5 和 shadcn-svelte，沿用原有布局与操作方式。
+- 统一使用 WXT 的扩展 API 和本地偏好存储。升级时自动迁移已有设置，之后只保存修改过的偏好。
+
+**本地化**
+
+- 按语种选用贴合春夏秋冬意境的短诗句，保留原有四季配图。
+
+**文档**
+
+- 隐私说明补充了 `storage` 权限的用途，包括在本机保存语言、主题和筛选偏好。
+
+</details>
+
+<details>
+<summary>English</summary>
+
+**Refactoring**
+
+- Migrated the Inspector interface to Svelte 5 and shadcn-svelte while retaining its layout and controls.
+- Consolidated extension APIs and preference storage with WXT. Existing settings migrate automatically, and subsequent writes save changed preferences only.
+
+**Localization**
+
+- Seasonal verses are drawn from each language’s own poetry. The original seasonal illustrations are retained.
+
+**Documentation**
+
+- The privacy policy explains how the `storage` permission saves language, theme and filter preferences locally.
+
+</details>
+
+<details>
+<summary>繁體中文</summary>
+
+**重構**
+
+- Inspector 介面改用 Svelte 5 與 shadcn-svelte，保留原有版面與操作方式。
+- 統一使用 WXT 的擴充功能 API 與本機偏好儲存。升級時自動移轉既有設定，後續僅儲存變更的偏好。
+
+**在地化**
+
+- 四季短詩依語言選自該語言的詩作，沿用原有四季插圖。
+
+**文件**
+
+- 隱私權政策補充 `storage` 權限如何在本機儲存語言、主題及篩選偏好。
+
+</details>
+
+<details>
+<summary>日本語</summary>
+
+**リファクタリング**
+
+- Inspector の画面を Svelte 5 と shadcn-svelte に移行し、レイアウトと操作方法を引き継ぎました。
+- 拡張機能 API と設定の保存を WXT に統一しました。以前の設定は自動で移行し、その後は変更した設定だけを保存します。
+
+**ローカライズ**
+
+- 各言語の詩から季節に合う短い一節を選びました。四季のイラストは従来のものを使用しています。
+
+**ドキュメント**
+
+- 言語、テーマ、絞り込みの設定を端末に保存する `storage` 権限の用途をプライバシーポリシーに追記しました。
+
+</details>
+
+<details>
+<summary>한국어</summary>
+
+**리팩터링**
+
+- 기존 레이아웃과 조작 방식을 유지하면서 Inspector 화면을 Svelte 5와 shadcn-svelte로 이전했습니다.
+- 확장 API와 설정 저장을 WXT로 통합했습니다. 기존 설정은 자동으로 이전하고 이후에는 변경된 값만 저장합니다.
+
+**현지화**
+
+- 언어별로 계절에 어울리는 짧은 시구를 골랐습니다. 사계절 그림은 그대로 유지했습니다.
+
+**문서**
+
+- 개인정보 처리방침에 언어, 테마, 필터 설정을 기기에 저장하는 `storage` 권한의 용도를 추가했습니다.
+
+</details>
+
+<details>
+<summary>Deutsch</summary>
+
+**Refactoring**
+
+- Die Oberfläche wurde unter Beibehaltung von Layout und Bedienung auf Svelte 5 und shadcn-svelte umgestellt.
+- Erweiterungs-APIs und Einstellungsspeicher wurden auf WXT vereinheitlicht. Vorhandene Einstellungen werden automatisch übernommen, danach werden nur Änderungen gespeichert.
+
+**Lokalisierung**
+
+- Die kurzen Jahreszeitenverse stammen aus der jeweiligen Sprachtradition. Die Illustrationen wurden beibehalten.
+
+**Dokumentation**
+
+- Die Datenschutzerklärung erläutert die Berechtigung `storage` zum lokalen Speichern von Sprache, Design und Filtern.
+
+</details>
+
+<details>
+<summary>Español</summary>
+
+**Refactorización**
+
+- Se migró la interfaz a Svelte 5 y shadcn-svelte conservando la distribución y los controles.
+- Se unificaron las API de la extensión y el almacenamiento de preferencias con WXT. Los ajustes existentes se migran automáticamente y después solo se guardan los modificados.
+
+**Localización**
+
+- Los versos de cada estación se eligieron entre poemas de cada idioma. Se conservaron las ilustraciones originales.
+
+**Documentación**
+
+- La política de privacidad explica el uso del permiso `storage` para guardar localmente el idioma, el tema y los filtros.
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+**Refactorisation**
+
+- L’interface a été migrée vers Svelte 5 et shadcn-svelte en conservant sa disposition et ses commandes.
+- Les API de l’extension et le stockage des préférences ont été regroupés avec WXT. Les réglages existants sont repris automatiquement, puis seules les modifications sont enregistrées.
+
+**Localisation**
+
+- Les vers de saison sont issus de la poésie de chaque langue. Les illustrations d’origine sont conservées.
+
+**Documentation**
+
+- La politique de confidentialité précise que la permission `storage` sert à enregistrer localement la langue, le thème et les filtres.
+
+</details>
+
+<details>
+<summary>Português (Brasil)</summary>
+
+**Refatoração**
+
+- A interface foi migrada para Svelte 5 e shadcn-svelte, mantendo a disposição e os controles.
+- As APIs da extensão e o armazenamento das preferências foram unificados com WXT. As configurações existentes são migradas automaticamente e apenas as alterações são salvas depois.
+
+**Localização**
+
+- Os versos de cada estação foram escolhidos entre poemas de cada idioma. As ilustrações originais foram mantidas.
+
+**Documentação**
+
+- A política de privacidade explica o uso da permissão `storage` para salvar localmente o idioma, o tema e os filtros.
 
 </details>
 
 ## 0.0.5 · 2026-12-02
 
 <details>
-<summary>English</summary>
+<summary>简体中文</summary>
 
-- Firefox now starts the page listener when the inspected tab begins loading. A local Deno echo page exercises connections opened during reload alongside Dedicated Worker and SharedWorker traffic.
-- Added a Firefox desktop build. Open the Inspector from the toolbar to grant access to the current site and inspect text messages on new page, Dedicated Worker and SharedWorker connections. The simulator can send a real message, close a real connection, or dispatch a receive, error or close event to application listeners.
-- Firefox capture runs in session memory. A Worker must load an eligible same-origin HTTP(S) script during the session. Existing uninstrumented Workers, Blob Workers and binary frames are outside this version’s coverage. [Firefox setup and capture limits](README.md#firefox-本地验证版)
-- Settings now group interface and connection preferences and let you choose a season and color mode. The version number opens the shared changelog, and settings link to the user guide.
+**新功能**
 
-- The simulator keeps a separate draft for each connection while you inspect frames. The recording switch supports Space and Enter. Filtering with no matches now has a distinct empty state. Use the arrow keys to browse frames, Enter to open details, and Escape to return to the frame.
+- 新增 Firefox 桌面版。授权当前站点后，可抓取页面及同源 HTTP(S) 脚本启动的 Dedicated Worker、SharedWorker 新连接的文本消息，并执行模拟操作。
+- 模拟草稿按连接保留。可用方向键浏览消息、回车打开详情、Esc 返回原消息，空格或回车切换录制。
+
+**体验优化**
+
+- 设置按界面和连接偏好分组，可分别选择季节与明暗模式。筛选无匹配时显示专门提示。
+
+**Bug 修复**
+
+- 修复 Firefox 刷新页面时可能漏抓早期连接的问题，监听从标签页开始加载时启动。
+
+**文档**
+
+- 重写使用指南，说明 Firefox 抓包范围。点击插件版本号可打开多语言更新日志，设置内可打开使用指南。
 
 </details>
 
 <details>
-<summary>简体中文</summary>
+<summary>English</summary>
 
-- Firefox 在被调试标签页开始加载时安装页面监听，改善刷新期间的早期建连抓包。新增 Deno 回显测试页，可同时检查页面、Dedicated Worker 与 SharedWorker 的收发和重连。
-- 新增 Firefox 桌面版。在业务标签页点击工具栏图标，授权当前站点后，可查看页面、Dedicated Worker 和 SharedWorker 新连接的双向文本消息。模拟面板支持真实发送、真实关闭，以及向应用监听器分发接收、错误和关闭事件。
-- Firefox 抓包数据保存在会话内存中。Worker 需要在调试期间加载可监听的同源 HTTP(S) 脚本。当前覆盖范围不含已经运行且未安装监听的 Worker、Blob Worker 和二进制帧。[Firefox 安装与抓包范围](README.md#firefox-本地验证版)
-- 设置按「界面」和「连接与消息」分组，支持选择季节和明暗模式。点击版本号查看统一更新日志，设置底部可打开使用说明。
+**New features**
 
-- 模拟草稿按连接保留，查看消息详情后可继续编辑。录制开关支持空格和回车。筛选无匹配时单独提示。可用方向键浏览消息、回车打开详情、Esc 返回原消息。
+- Added Firefox desktop support. After granting site access, capture text on new connections from pages and from Dedicated Workers and SharedWorkers loaded from same-origin HTTP(S) scripts, and use the simulator on those connections.
+- Simulator drafts are kept per connection. Use arrow keys to browse frames, Enter to open details, Esc to return, and Space or Enter to toggle recording.
+
+**Usability improvements**
+
+- Settings group appearance and connection preferences, with separate season and color mode choices. An empty search now shows a dedicated message.
+
+**Bug fixes**
+
+- Fixed missed early connections on Firefox reloads by starting the page listener when the tab begins loading.
+
+**Documentation**
+
+- Rewrote the user guide and documented Firefox capture limits. The version number opens the multilingual changelog, and settings link to the guide.
 
 </details>
 
 <details>
 <summary>繁體中文</summary>
 
-新增 Firefox 桌面版。從工具列開啟 Inspector 並授予目前網站權限後，可擷取新建頁面、Dedicated Worker 與 SharedWorker 連線的文字訊息，也能傳送訊息、關閉連線或模擬接收、錯誤及關閉事件。記錄保存在工作階段記憶體中。重新載入時，監聽器會在分頁開始載入時安裝；本地 Deno 回音頁面涵蓋重新載入與兩種 Worker。Worker 必須在監聽期間載入符合條件的同源 HTTP(S) 指令碼；既有未受監聽的 Worker、Blob Worker 及二進位訊框尚不支援。設定依介面與連線偏好分頁，可切換季節和明暗模式。點選版本號可開啟共用更新日誌，設定中可開啟使用說明。
+**新功能**
 
-模擬草稿依連線保留，查看訊框後可繼續編輯。錄製開關支援空白鍵與 Enter。篩選無結果時會單獨提示。使用方向鍵瀏覽訊框、Enter 開啟詳情、Esc 返回原訊框。
+- 新增 Firefox 桌面版。授權目前網站後，可擷取頁面及載入同源 HTTP(S) 指令碼的 Dedicated Worker、SharedWorker 新連線的文字訊息，並進行模擬。
+- 模擬草稿依連線保留。使用方向鍵瀏覽訊息、Enter 開啟詳情、Esc 返回原訊息，空白鍵或 Enter 可切換錄製。
+
+**使用體驗改善**
+
+- 設定依介面與連線偏好分組，可分別選擇季節與明暗模式。篩選無結果時顯示專屬提示。
+
+**錯誤修正**
+
+- 修正 Firefox 重新載入時可能漏記早期連線的問題，分頁開始載入時即啟動監聽。
+
+**文件**
+
+- 重寫使用指南並說明 Firefox 的擷取範圍。點選版本號可開啟多語言更新日誌，設定內可開啟指南。
 
 </details>
 
 <details>
 <summary>日本語</summary>
 
-Firefox デスクトップ版を追加しました。ツールバーから Inspector を開き、現在のサイトへのアクセスを許可すると、ページ、Dedicated Worker、SharedWorker の新しい接続でテキストメッセージを記録できます。実際の送信・切断と、受信・エラー・切断イベントの模擬に対応します。記録はセッションのメモリに保持されます。再読み込み時はタブの読み込み開始時に監視を開始します。ローカルの Deno エコーページで再読み込みと両方の Worker を確認できます。Worker は監視中に対象となる同一オリジンの HTTP(S) スクリプトを読み込む必要があります。監視開始前から動作中の Worker、Blob Worker、バイナリフレームは対象外です。設定を画面表示と接続に分け、季節とライト／ダークを選べるようにしました。バージョン番号から共通の変更履歴、設定から使い方を開けます。
+**新機能**
 
-シミュレーターの下書きを接続ごとに保持します。記録スイッチはスペースと Enter に対応。絞り込み結果が空の場合は専用の表示になります。矢印キーでフレームを移動し、Enter で詳細を開き、Esc で元のフレームに戻れます。
+- Firefox デスクトップ版を追加しました。サイトへのアクセスを許可すると、ページおよび同一オリジンの HTTP(S) スクリプトを使う Dedicated Worker・SharedWorker で新たに開いた接続のテキストを記録し、シミュレーターを使えます。
+- シミュレーターの下書きを接続ごとに保持します。矢印キーで移動、Enter で詳細表示、Esc で元の行に戻り、スペースまたは Enter で記録を切り替えられます。
+
+**操作性の改善**
+
+- 設定を外観と接続に分け、季節とライト・ダークモードを個別に選べるようにしました。絞り込みで一致するメッセージがないときはその旨を表示します。
+
+**不具合修正**
+
+- Firefox でタブの読み込み開始時に監視を始め、再読み込み直後の接続を取りこぼす問題を修正しました。
+
+**ドキュメント**
+
+- 利用ガイドを書き直し、Firefox の記録対象を明記しました。バージョン番号から多言語の変更履歴、設定からガイドを開けます。
 
 </details>
 
 <details>
 <summary>한국어</summary>
 
-Firefox 데스크톱 버전을 추가했습니다. 도구 모음에서 Inspector를 열고 현재 사이트 접근을 허용하면 페이지, Dedicated Worker, SharedWorker의 새 연결에서 텍스트 메시지를 기록할 수 있습니다. 실제 메시지 전송과 연결 종료, 수신·오류·종료 이벤트 모의를 지원합니다. 기록은 세션 메모리에 보관합니다. 새로고침 시 탭 로딩이 시작되면 리스너를 설치하며, 로컬 Deno 에코 페이지에서 새로고침과 두 Worker 유형을 확인할 수 있습니다. Worker는 감시 중에 지원되는 동일 출처 HTTP(S) 스크립트를 로드해야 합니다. 이미 실행 중인 미감시 Worker, Blob Worker, 바이너리 프레임은 지원하지 않습니다. 화면과 연결 설정을 분리해 계절과 밝기 모드를 선택할 수 있습니다. 버전 번호에서 공통 변경 내역을, 설정에서 사용 안내서를 엽니다.
+**새 기능**
 
-연결별로 시뮬레이터 초안을 유지합니다. 스페이스와 Enter로 기록을 전환할 수 있으며 필터 결과가 없으면 별도로 표시합니다. 방향키로 프레임을 이동하고 Enter로 상세 정보를 연 뒤 Esc로 원래 프레임에 돌아갑니다.
+- Firefox 데스크톱을 지원합니다. 사이트 접근을 허용하면 페이지와 동일 출처 HTTP(S) 스크립트로 실행된 Dedicated Worker 및 SharedWorker의 새 연결에서 텍스트 메시지를 캡처하고 시뮬레이션할 수 있습니다.
+- 시뮬레이터 초안을 연결별로 보관합니다. 방향키로 메시지를 이동하고 Enter로 상세 정보를 열고 Esc로 돌아갈 수 있습니다. 스페이스 또는 Enter로 기록을 전환합니다.
 
-</details>
+**사용성 개선**
 
-<details>
-<summary>Español</summary>
+- 화면 설정과 연결 설정을 구분하고 계절과 밝기 모드를 따로 선택하도록 했습니다. 필터 결과가 없으면 별도로 표시합니다.
 
-Se añadió una versión para Firefox de escritorio. Abre el Inspector desde la barra de herramientas y permite el acceso al sitio actual para capturar mensajes de texto en conexiones nuevas de páginas, Dedicated Workers y SharedWorkers. Puedes enviar mensajes, cerrar la conexión o simular eventos de recepción, error y cierre. Los datos se guardan en la memoria de la sesión. La escucha empieza al cargar la pestaña; una página de eco local con Deno permite probar la recarga y ambos tipos de worker. El worker debe cargar un script HTTP(S) compatible del mismo origen durante la sesión. Quedan fuera los workers ya activos sin instrumentar, los Blob Workers y las tramas binarias. Los ajustes separan interfaz y conexiones, con selección de estación y modo claro u oscuro. El número de versión abre el historial común y los ajustes enlazan a la guía.
+**버그 수정**
 
-El simulador conserva un borrador por conexión. Espacio y Enter cambian la grabación. Los filtros sin coincidencias tienen un mensaje propio. Usa las flechas para recorrer las tramas, Enter para ver los detalles y Esc para volver.
+- Firefox에서 탭 로딩이 시작될 때부터 감시해 새로고침 직후 열린 연결이 누락되는 문제를 수정했습니다.
 
-</details>
+**문서**
 
-<details>
-<summary>Português (Brasil)</summary>
-
-Nova versão para Firefox no computador. Abra o Inspector pela barra de ferramentas e permita o acesso ao site atual para capturar mensagens de texto em novas conexões de páginas, Dedicated Workers e SharedWorkers. É possível enviar mensagens, fechar a conexão ou simular eventos de recebimento, erro e fechamento. As capturas ficam na memória da sessão. A escuta começa quando a aba inicia o carregamento; uma página de eco local em Deno permite testar o recarregamento e os dois tipos de worker. O worker precisa carregar um script HTTP(S) compatível da mesma origem durante a sessão. Workers já ativos sem instrumentação, Blob Workers e quadros binários ficam fora da cobertura. As configurações separam interface e conexões, com seleção de estação e modo claro ou escuro. A versão abre o histórico comum e as configurações dão acesso ao guia.
-
-O simulador mantém um rascunho por conexão. Espaço e Enter alternam a gravação. Filtros sem resultados têm uma mensagem própria. Use as setas para navegar pelos quadros, Enter para abrir os detalhes e Esc para voltar.
-
-</details>
-
-<details>
-<summary>Français</summary>
-
-Une version pour Firefox sur ordinateur est disponible. Ouvrez l’Inspector depuis la barre d’outils et autorisez l’accès au site courant pour enregistrer les messages texte des nouvelles connexions de pages, Dedicated Workers et SharedWorkers. Vous pouvez envoyer un message, fermer la connexion ou simuler une réception, une erreur ou une fermeture. Les captures restent dans la mémoire de la session. L’écoute démarre dès le chargement de l’onglet. Une page d’écho Deno locale permet de tester le rechargement et les deux types de workers. Le worker doit charger pendant la session un script HTTP(S) compatible de même origine. Les workers déjà actifs sans instrumentation, les Blob Workers et les trames binaires restent hors périmètre. Les réglages distinguent interface et connexions et permettent de choisir la saison et le mode clair ou sombre. Le numéro de version ouvre le journal commun et les réglages donnent accès au guide.
-
-Le simulateur conserve un brouillon par connexion. Espace et Entrée activent ou suspendent la capture. Un message distinct indique un filtre sans résultat. Les flèches parcourent les trames, Entrée ouvre les détails et Échap ramène à la trame.
+- 사용 안내서를 다시 작성하고 Firefox 캡처 범위를 명시했습니다. 버전 번호에서 다국어 변경 내역을, 설정에서 안내서를 열 수 있습니다.
 
 </details>
 
 <details>
 <summary>Deutsch</summary>
 
-Eine Desktop-Version für Firefox ist verfügbar. Nach dem Öffnen über die Symbolleiste und der Freigabe der aktuellen Website erfasst der Inspector Textnachrichten neuer Verbindungen von Seiten, Dedicated Workers und SharedWorkers. Der Simulator kann Nachrichten senden, die Verbindung schließen oder Empfangs-, Fehler- und Schließereignisse auslösen. Die Aufzeichnung bleibt im Sitzungsspeicher. Beim Neuladen startet der Listener bereits mit dem Laden des Tabs. Eine lokale Deno-Echoseite deckt Neuladen und beide Worker-Typen ab. Worker müssen während der Sitzung ein geeignetes HTTP(S)-Skript desselben Ursprungs laden. Bereits laufende, nicht instrumentierte Worker, Blob Workers und Binärframes werden nicht erfasst. Die Einstellungen trennen Oberfläche und Verbindungen; Jahreszeit und Hell-/Dunkelmodus sind wählbar. Die Versionsnummer öffnet das gemeinsame Änderungsprotokoll, die Einstellungen verlinken die Anleitung.
+**Neue Funktionen**
 
-Der Simulator behält pro Verbindung einen Entwurf. Leertaste und Eingabetaste schalten die Aufzeichnung um. Leere Filterergebnisse erhalten einen eigenen Hinweis. Mit den Pfeiltasten blättern Sie durch Frames, mit Enter öffnen Sie Details und mit Esc kehren Sie zum Frame zurück.
+- Unterstützung für Firefox Desktop hinzugefügt. Nach Freigabe der Website können Sie Textnachrichten neuer Verbindungen von Seiten sowie von Dedicated Workers und SharedWorkers mit HTTP(S)-Skripten desselben Ursprungs aufzeichnen und den Simulator verwenden.
+- Der Simulator behält pro Verbindung einen Entwurf. Pfeiltasten wechseln die Nachricht, Enter öffnet Details und Esc führt zurück. Leertaste oder Enter schalten die Aufzeichnung um.
+
+**Bedienung**
+
+- Die Einstellungen trennen Ansicht und Verbindungen. Jahreszeit und Farbmodus lassen sich separat wählen. Bei leeren Filterergebnissen erscheint ein eigener Hinweis.
+
+**Fehlerbehebungen**
+
+- Der Listener startet in Firefox bereits beim Laden des Tabs, damit frühe Verbindungen beim Neuladen erfasst werden.
+
+**Dokumentation**
+
+- Die überarbeitete Anleitung erklärt den Erfassungsumfang in Firefox. Die Versionsnummer öffnet das mehrsprachige Änderungsprotokoll, die Einstellungen verlinken die Anleitung.
+
+</details>
+
+<details>
+<summary>Español</summary>
+
+**Novedades**
+
+- Se añadió Firefox de escritorio. Tras autorizar el sitio, puedes capturar texto y usar el simulador en conexiones nuevas de páginas, Dedicated Workers y SharedWorkers que carguen scripts HTTP(S) del mismo origen.
+- El simulador conserva un borrador por conexión. Usa las flechas para recorrer mensajes, Enter para abrir los detalles y Esc para volver. Espacio o Enter alternan la grabación.
+
+**Mejoras de uso**
+
+- Los ajustes separan apariencia y conexiones. La estación y el modo de color se eligen por separado. Si el filtro no encuentra mensajes, se muestra un aviso.
+
+**Correcciones de errores**
+
+- En Firefox la escucha comienza al iniciarse la carga de la pestaña para captar conexiones que antes se perdían al recargar.
+
+**Documentación**
+
+- Se reescribió la guía con los límites de captura de Firefox. El número de versión abre el historial multilingüe y los ajustes enlazan a la guía.
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+**Nouveautés**
+
+- Prise en charge de Firefox sur ordinateur. Avec l’autorisation du site, vous pouvez enregistrer le texte et utiliser le simulateur sur les nouvelles connexions des pages et des Dedicated Workers et SharedWorkers chargés depuis un script HTTP(S) de même origine.
+- Le simulateur conserve un brouillon par connexion. Les flèches parcourent les messages, Entrée ouvre les détails et Échap ramène au message. Espace ou Entrée activent ou suspendent la capture.
+
+**Ergonomie**
+
+- Les réglages séparent apparence et connexions. La saison et le mode de couleur se règlent séparément. Un message signale un filtre sans résultat.
+
+**Correctifs**
+
+- Dans Firefox, l’écoute démarre dès le chargement de l’onglet pour enregistrer les connexions qui échappaient à la capture lors d’un rechargement.
+
+**Documentation**
+
+- Le guide a été réécrit et précise les limites de capture de Firefox. Le numéro de version ouvre le journal multilingue et les réglages donnent accès au guide.
+
+</details>
+
+<details>
+<summary>Português (Brasil)</summary>
+
+**Novos recursos**
+
+- Adicionado suporte ao Firefox para computador. Após autorizar o site, é possível capturar texto e usar o simulador nas novas conexões de páginas e de Dedicated Workers e SharedWorkers que carregam scripts HTTP(S) da mesma origem.
+- O simulador mantém um rascunho por conexão. Use as setas para percorrer mensagens, Enter para abrir detalhes e Esc para voltar. Espaço ou Enter alternam a gravação.
+
+**Melhorias de usabilidade**
+
+- As configurações separam aparência e conexões. A estação e o modo de cor podem ser escolhidos separadamente. Um aviso indica quando o filtro não encontra mensagens.
+
+**Correções de bugs**
+
+- No Firefox, a captura começa assim que a aba inicia o carregamento, corrigindo a perda de conexões abertas logo após recarregar.
+
+**Documentação**
+
+- O guia foi reescrito e explica os limites da captura no Firefox. O número da versão abre o histórico multilíngue e as configurações dão acesso ao guia.
 
 </details>
 
 ## 0.0.4 · 2026-12-02
 
-[Version commit · 版本提交](https://github.com/TianJianJun0727/ycloud-websocket-inspector/commit/c85ff1bffd895f959e745c2bb1acf8c27fe1cb03)
-
 <details>
-<summary>English</summary>
+<summary>简体中文</summary>
 
-- Added English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, Brazilian Portuguese, French and German across the Inspector. It follows the browser’s language preference and lets you switch languages while keeping the current connection, captured frames and simulator input.
-- Moved extension metadata and UI translations into a shared `@wxt-dev/i18n` catalog.
+**新功能**
+
+- 界面支持简体中文、繁体中文、英语、日语、韩语、西班牙语、巴西葡萄牙语、法语和德语。默认跟随浏览器语言，手动切换会保留已选连接、抓包记录和模拟输入。
+
+**重构**
+
+- 使用 `@wxt-dev/i18n` 统一管理界面文案和扩展信息。
+
+**文档**
+
+- 补充语言切换说明和九种语言的 Edge 商店介绍。
 
 </details>
 
 <details>
-<summary>简体中文</summary>
+<summary>English</summary>
 
-- Inspector 支持英语、简体中文、繁体中文、日语、韩语、西班牙语、巴西葡萄牙语、法语和德语。默认跟随浏览器语言，也可在显示设置中即时切换，并保留已选连接、抓包记录和模拟输入。
-- 扩展元信息与界面翻译统一由 `@wxt-dev/i18n` 管理。
+**New features**
+
+- The Inspector supports English, Simplified and Traditional Chinese, Japanese, Korean, Spanish, Brazilian Portuguese, French and German. It follows the browser language. Switching manually preserves the selected connection, captured frames and simulator input.
+
+**Refactoring**
+
+- The interface and extension metadata share a translation catalog managed by `@wxt-dev/i18n`.
+
+**Documentation**
+
+- Added language-switching instructions and Edge store descriptions in all nine languages.
 
 </details>
 
 <details>
 <summary>繁體中文</summary>
 
-Inspector 支援英語、簡體中文、繁體中文、日語、韓語、西班牙語、巴西葡萄牙語、法語和德語。預設跟隨瀏覽器語言，切換時保留所選連線、已擷取的訊框與模擬輸入。擴充套件資訊與介面共用 `@wxt-dev/i18n` 翻譯目錄。
+**新功能**
+
+- 介面支援繁體中文、簡體中文、英文、日文、韓文、西班牙文、巴西葡萄牙文、法文與德文。預設跟隨瀏覽器語言，手動切換會保留所選連線、擷取紀錄與模擬輸入。
+
+**重構**
+
+- 透過 `@wxt-dev/i18n` 統一管理介面文字與擴充功能資訊。
+
+**文件**
+
+- 新增語言切換說明與九種語言的 Edge 商店介紹。
 
 </details>
 
 <details>
 <summary>日本語</summary>
 
-英語、簡体字中国語、繁体字中国語、日本語、韓国語、スペイン語、ブラジルポルトガル語、フランス語、ドイツ語に対応しました。初期設定はブラウザーの言語に従い、切り替えても接続の選択、記録、シミュレーターの入力を保持します。拡張機能のメタデータと画面は同じ `@wxt-dev/i18n` カタログを使います。
+**新機能**
+
+- 日本語、英語、簡体字・繁体字中国語、韓国語、スペイン語、ブラジルポルトガル語、フランス語、ドイツ語に対応しました。初期状態ではブラウザーの言語に従い、手動で切り替えても接続の選択、記録、入力中の模擬メッセージを保持します。
+
+**リファクタリング**
+
+- 画面と拡張機能情報の翻訳を `@wxt-dev/i18n` で一元管理するようにしました。
+
+**ドキュメント**
+
+- 言語の切り替え方と、9 言語の Edge ストア向け説明を追加しました。
 
 </details>
 
 <details>
 <summary>한국어</summary>
 
-영어, 중국어 간체·번체, 일본어, 한국어, 스페인어, 브라질 포르투갈어, 프랑스어, 독일어를 지원합니다. 기본값은 브라우저 언어이며 전환해도 선택한 연결, 캡처한 프레임, 시뮬레이터 입력이 유지됩니다. 확장 기능 메타데이터와 화면 번역은 `@wxt-dev/i18n` 카탈로그를 공유합니다.
+**새 기능**
 
-</details>
+- 한국어, 영어, 중국어 간체·번체, 일본어, 스페인어, 브라질 포르투갈어, 프랑스어, 독일어를 지원합니다. 기본값은 브라우저 언어이며 수동으로 변경해도 선택한 연결, 캡처 기록, 시뮬레이터 입력이 유지됩니다.
 
-<details>
-<summary>Español</summary>
+**리팩터링**
 
-El Inspector admite inglés, chino simplificado y tradicional, japonés, coreano, español, portugués de Brasil, francés y alemán. Usa el idioma del navegador y permite cambiarlo sin perder la conexión seleccionada, las tramas capturadas ni el texto del simulador. La interfaz y los metadatos de la extensión comparten un catálogo de `@wxt-dev/i18n`.
+- `@wxt-dev/i18n`으로 인터페이스 문구와 확장 기능 정보의 번역을 통합했습니다.
 
-</details>
+**문서**
 
-<details>
-<summary>Português (Brasil)</summary>
-
-O Inspector está disponível em inglês, chinês simplificado e tradicional, japonês, coreano, espanhol, português do Brasil, francês e alemão. Segue o idioma do navegador e permite trocá-lo mantendo a conexão selecionada, os quadros capturados e o texto do simulador. A interface e os metadados da extensão usam o mesmo catálogo `@wxt-dev/i18n`.
-
-</details>
-
-<details>
-<summary>Français</summary>
-
-L’Inspector est disponible en anglais, chinois simplifié et traditionnel, japonais, coréen, espagnol, portugais du Brésil, français et allemand. Il suit la langue du navigateur et permet d’en changer en conservant la connexion sélectionnée, les trames capturées et la saisie du simulateur. Les métadonnées de l’extension et l’interface partagent le catalogue `@wxt-dev/i18n`.
+- 언어 전환 방법과 9개 언어로 된 Edge 스토어 소개를 추가했습니다.
 
 </details>
 
 <details>
 <summary>Deutsch</summary>
 
-Der Inspector unterstützt Englisch, vereinfachtes und traditionelles Chinesisch, Japanisch, Koreanisch, Spanisch, brasilianisches Portugiesisch, Französisch und Deutsch. Er folgt der Browsersprache. Beim Wechsel bleiben Verbindungsauswahl, erfasste Frames und Simulatoreingabe erhalten. Oberfläche und Erweiterungsmetadaten verwenden einen gemeinsamen `@wxt-dev/i18n`-Katalog.
+**Neue Funktionen**
+
+- Die Oberfläche unterstützt Deutsch, Englisch, vereinfachtes und traditionelles Chinesisch, Japanisch, Koreanisch, Spanisch, brasilianisches Portugiesisch und Französisch. Sie folgt der Browsersprache. Beim manuellen Wechsel bleiben Verbindungsauswahl, Aufzeichnungen und Simulatoreingabe erhalten.
+
+**Refactoring**
+
+- Oberfläche und Erweiterungsinformationen verwenden einen gemeinsamen Übersetzungskatalog mit `@wxt-dev/i18n`.
+
+**Dokumentation**
+
+- Anleitung zum Sprachwechsel und Edge-Store-Beschreibungen in allen neun Sprachen ergänzt.
+
+</details>
+
+<details>
+<summary>Español</summary>
+
+**Novedades**
+
+- La interfaz admite español, inglés, chino simplificado y tradicional, japonés, coreano, portugués de Brasil, francés y alemán. Sigue el idioma del navegador. Un cambio manual conserva la conexión elegida, la captura y el texto del simulador.
+
+**Refactorización**
+
+- La interfaz y la información de la extensión comparten un catálogo de traducciones con `@wxt-dev/i18n`.
+
+**Documentación**
+
+- Se añadieron instrucciones para cambiar el idioma y descripciones para la tienda de Edge en los nueve idiomas.
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+**Nouveautés**
+
+- L’interface est disponible en français, anglais, chinois simplifié et traditionnel, japonais, coréen, espagnol, portugais du Brésil et allemand. Elle suit la langue du navigateur. Un changement manuel conserve la sélection, les messages capturés et la saisie du simulateur.
+
+**Refactorisation**
+
+- L’interface et les informations de l’extension partagent un catalogue de traductions géré par `@wxt-dev/i18n`.
+
+**Documentation**
+
+- Ajout des instructions de changement de langue et des descriptions pour la boutique Edge dans les neuf langues.
+
+</details>
+
+<details>
+<summary>Português (Brasil)</summary>
+
+**Novos recursos**
+
+- A interface está disponível em português do Brasil, inglês, chinês simplificado e tradicional, japonês, coreano, espanhol, francês e alemão. Por padrão, segue o idioma do navegador. A troca manual preserva a conexão selecionada, a captura e o texto do simulador.
+
+**Refatoração**
+
+- A interface e os dados da extensão passaram a compartilhar um catálogo de traduções com `@wxt-dev/i18n`.
+
+**Documentação**
+
+- Adicionadas instruções para trocar o idioma e descrições para a loja do Edge nos nove idiomas.
 
 </details>
 
 ## 0.0.3 · 2026-12-02
 
-[Version commit · 版本提交](https://github.com/TianJianJun0727/ycloud-websocket-inspector/commit/a7e3d259833edd9160bd02b2e5364277c987ccc6)
-
 <details>
-<summary>English</summary>
+<summary>简体中文</summary>
 
-- Improved stability when multiple tabs refresh or reconnect with the Inspector open. New sockets are registered as they are created, avoiding a heap scan on each connection. Closing a socket releases its runtime reference.
-- Improved Worker target identification and retained real connections that had exchanged no frames when their targets detached.
+**Bug 修复**
+
+- 改善打开 Inspector 后多个标签页反复刷新、重连时的稳定性。新连接在创建时登记，关闭后释放引用，避免每次建连都扫描堆。
+- 修正 Worker 类型识别。调试目标断开时，尚未收发消息的连接仍保留在列表中。
+
+**文档**
+
+- 说明了抓包记录和模拟操作如何对应到同一条 WebSocket 连接。
 
 </details>
 
 <details>
-<summary>简体中文</summary>
+<summary>English</summary>
 
-- 改善 Inspector 打开时多个标签页反复刷新、重连的稳定性。新连接在创建时登记，省去每次建连的堆扫描，关闭连接时释放运行时引用。
-- 改进 Worker 类型识别。目标分离时，尚未收发过消息的真实连接也会保留在列表中。
+**Bug fixes**
+
+- Improved stability when several tabs reload and reconnect with the Inspector open. Sockets are registered when created and their references released on close, avoiding a heap scan on every connection.
+- Fixed Worker type detection. Connections with no frames remain in the list when their debugging target detaches.
+
+**Documentation**
+
+- Documented how captures and simulation actions are matched to the same socket.
 
 </details>
 
 <details>
 <summary>繁體中文</summary>
 
-改善 Inspector 開啟時多個分頁重新整理或重連的穩定性。建立連線時直接登記，省去逐次堆積掃描；關閉時釋放參照。改善 Worker 目標辨識；目標中斷偵錯時，尚未交換訊框的真實連線仍保留在清單中。
+**錯誤修正**
+
+- 改善 Inspector 開啟時多個分頁反覆重新載入及重連的穩定性。連線建立時直接登記，關閉時釋放參照，省去每次建連時的堆積掃描。
+- 修正 Worker 類型辨識。偵錯目標中斷時，尚未收發訊息的連線仍保留在清單中。
+
+**文件**
+
+- 說明擷取紀錄和模擬操作如何對應到同一條連線。
 
 </details>
 
 <details>
 <summary>日本語</summary>
 
-Inspector を開いた状態で複数タブを再読み込み・再接続した際の安定性を改善しました。接続を生成時に登録して接続ごとのヒープ走査を省き、切断時に参照を解放します。Worker の識別を改善し、デバッグ対象から切り離されてもフレーム未送受信の実接続を一覧に残します。
+**不具合修正**
+
+- Inspector を開いて複数タブを繰り返し再読み込み・再接続する際の安定性を改善しました。接続の生成時に登録し、切断時に参照を解放することで、毎回のヒープ走査を省きます。
+- Worker の種類の判定を修正しました。デバッグ対象が切り離されても、まだメッセージを送受信していない接続は一覧に残ります。
+
+**ドキュメント**
+
+- 記録とシミュレーション操作を同じ接続に対応付ける仕組みを説明しました。
 
 </details>
 
 <details>
 <summary>한국어</summary>
 
-Inspector가 열린 상태에서 여러 탭을 새로고침하거나 재연결할 때 안정성을 개선했습니다. 연결을 생성 시 등록해 매번 힙을 스캔할 필요를 없애고 닫을 때 참조를 해제합니다. Worker 식별을 개선했으며 디버깅 대상이 분리돼도 아직 프레임을 주고받지 않은 실제 연결을 목록에 유지합니다.
+**버그 수정**
 
-</details>
+- Inspector가 열린 상태에서 여러 탭을 반복해서 새로고침하거나 재연결할 때의 안정성을 개선했습니다. 연결 생성 시 등록하고 종료 시 참조를 해제해 매번 힙을 검색하는 작업을 없앴습니다.
+- Worker 유형 판별을 수정했습니다. 디버깅 대상이 분리되어도 송수신 기록이 없는 연결이 목록에 남습니다.
 
-<details>
-<summary>Español</summary>
+**문서**
 
-Mejoró la estabilidad al recargar o reconectar varias pestañas con el Inspector abierto. Cada conexión se registra al crearse y libera su referencia al cerrarse, sin recorrer el montón en cada conexión. Se mejoró la identificación de workers y se conservan las conexiones reales sin tramas cuando se desconecta su objetivo de depuración.
-
-</details>
-
-<details>
-<summary>Português (Brasil)</summary>
-
-Maior estabilidade ao recarregar ou reconectar várias abas com o Inspector aberto. As conexões são registradas na criação, sem varrer o heap a cada conexão, e suas referências são liberadas no fechamento. A identificação de workers foi aprimorada. As conexões reais sem quadros continuam na lista quando o alvo de depuração é desanexado.
-
-</details>
-
-<details>
-<summary>Français</summary>
-
-La stabilité a été améliorée lors du rechargement ou de la reconnexion de plusieurs onglets avec l’Inspector ouvert. Les connexions sont enregistrées à leur création, sans parcourir le tas à chaque ouverture, et leur référence est libérée à la fermeture. Les workers sont mieux identifiés et les connexions réelles sans trame restent dans la liste lorsque leur cible de débogage se détache.
+- 캡처 기록과 시뮬레이션 작업을 같은 소켓에 연결하는 방식을 설명했습니다.
 
 </details>
 
 <details>
 <summary>Deutsch</summary>
 
-Mehr Stabilität beim Neuladen oder erneuten Verbinden mehrerer Tabs mit geöffnetem Inspector. Neue Verbindungen werden beim Erstellen registriert, ohne jedes Mal den Heap zu durchsuchen. Beim Schließen wird die Referenz freigegeben. Worker werden besser erkannt. Echte Verbindungen ohne Frames bleiben beim Abkoppeln ihres Debug-Ziels in der Liste.
+**Fehlerbehebungen**
+
+- Mehrere Tabs lassen sich bei geöffnetem Inspector stabiler neu laden und erneut verbinden. Sockets werden beim Anlegen registriert und ihre Referenzen beim Schließen freigegeben. Die Heap-Suche bei jeder neuen Verbindung entfällt.
+- Die Erkennung der Worker-Typen wurde korrigiert. Verbindungen ohne Nachrichten bleiben sichtbar, wenn ihr Debug-Ziel getrennt wird.
+
+**Dokumentation**
+
+- Die Anleitung erklärt die Zuordnung von Aufzeichnungen und Simulatoraktionen zum selben Socket.
+
+</details>
+
+<details>
+<summary>Español</summary>
+
+**Correcciones de errores**
+
+- Se mejoró la estabilidad al recargar o reconectar varias pestañas con el Inspector abierto. Cada conexión se registra al crearse y su referencia se libera al cerrarse, sin recorrer toda la memoria en cada apertura.
+- Se corrigió la identificación de los tipos de worker. Las conexiones sin mensajes siguen en la lista cuando se desconecta su objetivo de depuración.
+
+**Documentación**
+
+- La guía explica cómo se asocian las capturas y las acciones del simulador a una misma conexión.
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+**Correctifs**
+
+- Les rechargements et reconnexions de plusieurs onglets sont plus stables lorsque l’Inspector est ouvert. Les connexions sont enregistrées à leur création et leur référence est libérée à la fermeture, ce qui évite de parcourir le tas à chaque ouverture.
+- Correction de la détection du type de worker. Les connexions sans message restent dans la liste lorsque leur cible de débogage se détache.
+
+**Documentation**
+
+- Le guide explique comment les captures et les actions du simulateur sont associées à la même connexion.
+
+</details>
+
+<details>
+<summary>Português (Brasil)</summary>
+
+**Correções de bugs**
+
+- Maior estabilidade ao recarregar ou reconectar várias abas com o Inspector aberto. As conexões são registradas na criação e suas referências são liberadas no fechamento, dispensando a varredura do heap a cada nova conexão.
+- Corrigida a identificação dos tipos de worker. Conexões sem mensagens continuam na lista quando o alvo de depuração é desconectado.
+
+**Documentação**
+
+- O guia explica como as capturas e as ações do simulador são associadas à mesma conexão.
 
 </details>
 
 ## 0.0.2 · 2026-09-07
 
-[Version commit · 版本提交](https://github.com/TianJianJun0727/ycloud-websocket-inspector/commit/26d094a73c3235079c89a414a06e428da13f960b)
-
 <details>
-<summary>English</summary>
+<summary>简体中文</summary>
 
-- Improved concurrent debugger sessions. The Inspector waits for an explicit connection selection before showing its messages or enabling simulation.
-- Refined the simulator and seasonal themes, enlarged the toolbar icon and added English and Chinese store metadata.
-- The build now takes the manifest version from `package.json`. The tag points to the first commit that builds a 0.0.2 manifest.
+**新功能**
+
+- 模拟面板区分客户端与服务端事件。可主动关闭真实连接，也可向应用模拟服务端关闭、客户端错误或服务端错误。
+
+**体验优化**
+
+- 选中连接后才显示消息并启用模拟。改进四季主题在明暗模式下的控件对比度，并放大工具栏图标。
+
+**重构**
+
+- 统一消息模拟的执行流程，让各类操作使用相同的连接定位逻辑。
+
+**Bug 修复**
+
+- 修复多个调试会话同时运行时的连接处理问题。
+
+**文档**
+
+- 补充中英文商店说明和隐私政策。
 
 </details>
 
 <details>
-<summary>简体中文</summary>
+<summary>English</summary>
 
-- 改进多个调试会话并行工作时的处理。Inspector 在用户明确选择连接后才展示消息并启用模拟。
-- 改进模拟面板与四季主题，放大工具栏图标，并补充中英文商店元信息。
-- 构建时从 `package.json` 读取扩展版本号。标签指向首个能生成 0.0.2 清单的提交。
+**New features**
+
+- The simulator distinguishes client and server events. Close the actual connection or simulate a server close, a client error or a server error.
+
+**Usability improvements**
+
+- Select a connection to display messages and enable simulation. Seasonal themes have clearer controls in light and dark modes, and the toolbar icon is larger.
+
+**Refactoring**
+
+- Simulation actions now share the same execution path for locating the selected socket.
+
+**Bug fixes**
+
+- Fixed connection handling when multiple debugger sessions run concurrently.
+
+**Documentation**
+
+- Added English and Chinese store descriptions and a privacy policy.
 
 </details>
 
 <details>
 <summary>繁體中文</summary>
 
-改善同時執行多個偵錯工作階段的處理。選取連線後才顯示訊息並啟用模擬。調整模擬器與四季主題、放大工具列圖示並新增中英文商店資訊。建置從 `package.json` 讀取版本，標籤指向首個產生 0.0.2 資訊清單的提交。
+**新功能**
+
+- 模擬器區分用戶端與伺服器事件。可主動關閉實際連線，或模擬伺服器關閉、用戶端錯誤及伺服器錯誤。
+
+**使用體驗改善**
+
+- 選取連線後才顯示訊息並啟用模擬。改善四季主題在明暗模式下的控制項對比度，並放大工具列圖示。
+
+**重構**
+
+- 各種模擬操作共用執行流程，以相同邏輯找到所選連線。
+
+**錯誤修正**
+
+- 修正多個偵錯工作階段同時執行時的連線處理問題。
+
+**文件**
+
+- 新增中英文商店說明與隱私權政策。
 
 </details>
 
 <details>
 <summary>日本語</summary>
 
-並行デバッグを改善し、接続を選択してからメッセージ表示とシミュレーションを有効にしました。シミュレーターと四季のテーマを調整し、ツールバーのアイコンを拡大。ストア情報に英語と中国語を追加しました。バージョンは `package.json` から取得し、タグは 0.0.2 のマニフェストを初めて生成するコミットを指します。
+**新機能**
+
+- シミュレーターでクライアント側とサーバー側のイベントを分けました。実際の接続を閉じる操作に加え、サーバーからの切断通知や双方のエラーを模擬できます。
+
+**操作性の改善**
+
+- 接続を選ぶとメッセージ表示とシミュレーションが有効になります。四季のテーマでライト・ダーク両モードの操作部を見やすくし、ツールバーのアイコンを大きくしました。
+
+**リファクタリング**
+
+- 各シミュレーション操作が対象の接続を特定する処理を共通化しました。
+
+**不具合修正**
+
+- 複数のデバッグセッションを同時に使う際の接続処理を修正しました。
+
+**ドキュメント**
+
+- 英語・中国語のストア説明とプライバシーポリシーを追加しました。
 
 </details>
 
 <details>
 <summary>한국어</summary>
 
-동시 디버깅 세션 처리를 개선했습니다. 연결을 선택하면 메시지 표시와 시뮬레이션이 활성화됩니다. 시뮬레이터와 계절 테마를 다듬고 도구 모음 아이콘을 키웠으며 영어·중국어 스토어 정보를 추가했습니다. 매니페스트 버전은 `package.json`에서 가져오며 태그는 0.0.2 매니페스트를 처음 생성하는 커밋을 가리킵니다.
+**새 기능**
 
-</details>
+- 시뮬레이터에서 클라이언트와 서버 이벤트를 구분합니다. 실제 연결을 종료하거나 서버 측 종료, 클라이언트 오류, 서버 오류를 모의할 수 있습니다.
 
-<details>
-<summary>Español</summary>
+**사용성 개선**
 
-Mejoró la gestión de sesiones simultáneas. Los mensajes y la simulación se habilitan al seleccionar una conexión. Se ajustaron el simulador y los temas estacionales, se amplió el icono y se añadieron metadatos de tienda en inglés y chino. La compilación obtiene la versión de `package.json`; la etiqueta identifica el primer commit que genera el manifiesto 0.0.2.
+- 연결을 선택하면 메시지가 표시되고 시뮬레이터가 활성화됩니다. 계절 테마의 밝은 모드와 어두운 모드에서 버튼을 쉽게 구분하도록 대비를 높이고 도구 모음 아이콘을 키웠습니다.
 
-</details>
+**리팩터링**
 
-<details>
-<summary>Português (Brasil)</summary>
+- 모든 시뮬레이션 작업에서 대상 소켓을 찾는 절차를 통합했습니다.
 
-Melhorias nas sessões simultâneas. As mensagens e a simulação ficam disponíveis após selecionar uma conexão. O simulador e os temas sazonais foram refinados, o ícone foi ampliado e a loja ganhou metadados em inglês e chinês. A compilação lê a versão do `package.json`; a tag aponta para o primeiro commit que gera o manifesto 0.0.2.
+**버그 수정**
 
-</details>
+- 여러 디버깅 세션이 동시에 실행될 때의 연결 처리 문제를 수정했습니다.
 
-<details>
-<summary>Français</summary>
+**문서**
 
-Meilleure gestion des sessions simultanées. Il faut sélectionner une connexion pour afficher ses messages ou activer la simulation. Le simulateur et les thèmes saisonniers ont été affinés, l’icône agrandie et les métadonnées de la boutique ajoutées en anglais et en chinois. La compilation lit la version dans `package.json` ; le tag désigne le premier commit qui produit le manifeste 0.0.2.
+- 영어와 중국어 스토어 소개 및 개인정보 처리방침을 추가했습니다.
 
 </details>
 
 <details>
 <summary>Deutsch</summary>
 
-Parallele Debug-Sitzungen werden besser verarbeitet. Nachrichten und Simulation stehen erst nach Auswahl einer Verbindung bereit. Simulator und Jahreszeitendesigns wurden überarbeitet, das Symbol vergrößert und englische sowie chinesische Store-Metadaten ergänzt. Die Manifestversion stammt aus `package.json`; das Tag verweist auf den ersten Commit, der ein Manifest mit Version 0.0.2 erzeugt.
+**Neue Funktionen**
+
+- Der Simulator unterscheidet Client- und Serverereignisse. Sie können die Verbindung tatsächlich schließen oder eine Schließmeldung des Servers sowie Fehler auf Client- oder Serverseite simulieren.
+
+**Bedienung**
+
+- Nach Auswahl einer Verbindung erscheinen deren Nachrichten und der Simulator wird aktiv. Die Bedienelemente der Jahreszeitendesigns sind im Hell- und Dunkelmodus besser erkennbar. Das Symbol in der Symbolleiste ist größer.
+
+**Refactoring**
+
+- Alle Simulatoraktionen verwenden denselben Ablauf, um die ausgewählte Verbindung zu finden.
+
+**Fehlerbehebungen**
+
+- Die Verbindungsverwaltung bei gleichzeitigen Debug-Sitzungen wurde korrigiert.
+
+**Dokumentation**
+
+- Store-Beschreibungen auf Englisch und Chinesisch sowie eine Datenschutzerklärung ergänzt.
+
+</details>
+
+<details>
+<summary>Español</summary>
+
+**Novedades**
+
+- El simulador distingue los eventos del cliente y del servidor. Permite cerrar la conexión real o simular un cierre del servidor y errores del cliente o del servidor.
+
+**Mejoras de uso**
+
+- Selecciona una conexión para ver sus mensajes y activar el simulador. Los controles de los temas estacionales se distinguen mejor en modo claro y oscuro, y el icono de la barra de herramientas es más grande.
+
+**Refactorización**
+
+- Las acciones del simulador comparten el mismo procedimiento para localizar la conexión elegida.
+
+**Correcciones de errores**
+
+- Se corrigió la gestión de conexiones cuando hay varias sesiones de depuración simultáneas.
+
+**Documentación**
+
+- Se añadieron descripciones de la tienda en inglés y chino y una política de privacidad.
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+**Nouveautés**
+
+- Le simulateur distingue les événements du client et du serveur. Vous pouvez fermer la connexion réelle ou simuler une fermeture côté serveur et des erreurs côté client ou serveur.
+
+**Ergonomie**
+
+- Sélectionnez une connexion pour afficher ses messages et activer le simulateur. Les commandes des thèmes saisonniers sont plus lisibles en mode clair et sombre et l’icône de la barre d’outils a été agrandie.
+
+**Refactorisation**
+
+- Les actions du simulateur utilisent une procédure commune pour retrouver la connexion sélectionnée.
+
+**Correctifs**
+
+- Correction de la gestion des connexions lorsque plusieurs sessions de débogage sont actives.
+
+**Documentation**
+
+- Ajout de descriptions en anglais et en chinois pour la boutique et d’une politique de confidentialité.
+
+</details>
+
+<details>
+<summary>Português (Brasil)</summary>
+
+**Novos recursos**
+
+- O simulador distingue eventos do cliente e do servidor. Você pode encerrar a conexão real ou simular um encerramento pelo servidor e erros do cliente ou do servidor.
+
+**Melhorias de usabilidade**
+
+- Selecione uma conexão para ver as mensagens e ativar o simulador. Os controles dos temas sazonais ficaram mais visíveis nos modos claro e escuro, e o ícone da barra de ferramentas foi ampliado.
+
+**Refatoração**
+
+- As ações do simulador usam o mesmo procedimento para localizar a conexão selecionada.
+
+**Correções de bugs**
+
+- Corrigido o gerenciamento de conexões quando várias sessões de depuração estão ativas ao mesmo tempo.
+
+**Documentação**
+
+- Adicionadas descrições da loja em inglês e chinês e uma política de privacidade.
 
 </details>
 
 ## 0.0.1 · 2026-09-03
 
-[Version commit · 版本提交](https://github.com/TianJianJun0727/ycloud-websocket-inspector/commit/b9c4aa72369ab754c533d27b09d558b90bb98a90)
-
 <details>
-<summary>English</summary>
+<summary>简体中文</summary>
 
-- Reset the version number and carried forward the WXT and React Inspector. It captures WebSocket traffic across pages, Dedicated Workers and SharedWorkers, and supports message simulation on a selected connection.
-- Added connection filters, sorting, tab identifiers and configurable target scans.
+**新功能**
+
+- 在 Chromium 浏览器中抓取页面、Dedicated Worker 和 SharedWorker 的 WebSocket 消息。通过标签页 ID 区分来源，可筛选、排序连接，调整自动扫描间隔。
+- 按连接查看收发记录，支持关键词和正则搜索、跟随最新消息、暂停记录和导出 JSON。
+- 可向选中的连接发送消息，也可模拟接收消息，观察应用如何响应。
+
+**文档**
+
+- 使用说明介绍了本地安装、抓包操作和记录的存储位置。
 
 </details>
 
 <details>
-<summary>简体中文</summary>
+<summary>English</summary>
 
-- 重置版本号，沿用基于 WXT 和 React 的 Inspector。可抓取普通页面、Dedicated Worker 和 SharedWorker 中的 WebSocket 消息，并对选中的连接执行模拟。
-- 增加连接筛选、排序、标签页标识和可配置的目标扫描间隔。
+**New features**
+
+- Capture WebSocket messages from pages, Dedicated Workers and SharedWorkers in Chromium. Identify connections by tab ID, filter or sort the list, and adjust the scan interval.
+- Inspect sent and received messages per connection. Search by text or regular expression, follow new messages, pause recording and export JSON.
+- Send a message on a selected connection or simulate an incoming message to see how the application responds.
+
+**Documentation**
+
+- The guide covers local installation, capture controls and where recordings are stored.
 
 </details>
 
 <details>
 <summary>繁體中文</summary>
 
-重設版本號，沿用 WXT 與 React Inspector。可擷取頁面、Dedicated Worker 與 SharedWorker 的 WebSocket 訊息，並在所選連線模擬訊息。新增連線篩選、排序、分頁識別碼及可調整的目標掃描間隔。
+**新功能**
+
+- 在 Chromium 瀏覽器中擷取頁面、Dedicated Worker 與 SharedWorker 的 WebSocket 訊息。可依分頁 ID 辨識來源、篩選或排序連線，並調整掃描間隔。
+- 依連線查看收發紀錄，支援文字與正規表示式搜尋、跟隨最新訊息、暫停錄製及匯出 JSON。
+- 可透過選取的連線傳送訊息，或模擬接收訊息以觀察應用程式的反應。
+
+**文件**
+
+- 使用指南說明本機安裝、擷取操作及紀錄的儲存位置。
 
 </details>
 
 <details>
 <summary>日本語</summary>
 
-バージョン番号をリセットしました。WXT と React の Inspector でページ、Dedicated Worker、SharedWorker の WebSocket メッセージを記録し、選択した接続でシミュレーションできます。フィルター、並べ替え、タブ ID、スキャン間隔の設定を追加しました。
+**新機能**
+
+- Chromium でページ、Dedicated Worker、SharedWorker の WebSocket メッセージを記録できます。タブ ID で接続元を見分け、接続一覧の絞り込みや並べ替え、スキャン間隔の変更ができます。
+- 接続ごとに送受信を表示します。文字列・正規表現での検索、新着の追跡、記録の一時停止、JSON の書き出しに対応しました。
+- 選択した接続でメッセージを送信したり、受信を模擬してアプリの反応を確認したりできます。
+
+**ドキュメント**
+
+- ガイドにローカルでのインストール方法、記録の操作と保存先を記載しました。
 
 </details>
 
 <details>
 <summary>한국어</summary>
 
-버전 번호를 재설정했습니다. WXT와 React 기반 Inspector에서 페이지, Dedicated Worker, SharedWorker의 WebSocket 메시지를 캡처하고 선택한 연결에서 시뮬레이션할 수 있습니다. 연결 필터와 정렬, 탭 ID, 대상 검색 간격 설정을 추가했습니다.
+**새 기능**
 
-</details>
+- Chromium에서 페이지, Dedicated Worker, SharedWorker의 WebSocket 메시지를 캡처합니다. 탭 ID로 출처를 구분하고 연결을 필터링하거나 정렬하며 검색 주기를 조절할 수 있습니다.
+- 연결별로 송수신 기록을 확인할 수 있습니다. 텍스트 및 정규식 검색, 최신 메시지 따라가기, 기록 일시 정지, JSON 내보내기를 지원합니다.
+- 선택한 연결로 메시지를 보내거나 메시지 수신을 모의하여 앱의 반응을 확인할 수 있습니다.
 
-<details>
-<summary>Español</summary>
+**문서**
 
-Se reinició la numeración, manteniendo el Inspector con WXT y React. Captura WebSockets de páginas, Dedicated Workers y SharedWorkers y permite simular mensajes en la conexión seleccionada. Se añadieron filtros, ordenación, identificadores de pestaña e intervalos de búsqueda configurables.
-
-</details>
-
-<details>
-<summary>Português (Brasil)</summary>
-
-A numeração foi reiniciada, mantendo o Inspector em WXT e React. Ele captura WebSockets de páginas, Dedicated Workers e SharedWorkers e permite simular mensagens na conexão selecionada. Foram adicionados filtros, ordenação, IDs de abas e intervalos de busca configuráveis.
-
-</details>
-
-<details>
-<summary>Français</summary>
-
-La numérotation a été réinitialisée. L’Inspector basé sur WXT et React capture le trafic WebSocket des pages, Dedicated Workers et SharedWorkers et simule des messages sur la connexion sélectionnée. Ajout de filtres, du tri, des identifiants d’onglet et du réglage de l’intervalle de détection.
+- 사용 안내서에 로컬 설치 방법, 캡처 조작법, 기록 저장 위치를 추가했습니다.
 
 </details>
 
 <details>
 <summary>Deutsch</summary>
 
-Die Versionsnummer wurde zurückgesetzt. Der Inspector auf Basis von WXT und React erfasst WebSocket-Verkehr von Seiten, Dedicated Workers und SharedWorkers und simuliert Nachrichten auf der ausgewählten Verbindung. Verbindungsfilter, Sortierung, Tab-IDs und ein einstellbares Suchintervall kamen hinzu.
+**Neue Funktionen**
 
-</details>
+- WebSocket-Nachrichten aus Seiten, Dedicated Workers und SharedWorkers in Chromium aufzeichnen. Tab-IDs zeigen die Herkunft. Die Verbindungsliste lässt sich filtern und sortieren, das Suchintervall ist einstellbar.
+- Gesendete und empfangene Nachrichten pro Verbindung anzeigen, nach Text oder regulärem Ausdruck suchen, neuen Nachrichten folgen, die Aufzeichnung pausieren und als JSON exportieren.
+- Eine Nachricht über die ausgewählte Verbindung senden oder den Empfang simulieren, um die Reaktion der Anwendung zu prüfen.
 
-## Earlier development versions · 早期开发版本
+**Dokumentation**
 
-### 0.6.6 · 2026-09-02
-
-[Version commit · 版本提交](https://github.com/TianJianJun0727/ycloud-websocket-inspector/commit/1a4e9a5a3fb74627d20c2e480b13ae04ec62bd10)
-
-<details>
-<summary>English</summary>
-
-- Added local capture persistence and a virtualized frame table for browsing large captures.
-
-</details>
-
-<details>
-<summary>简体中文</summary>
-
-- 增加本地抓包记录持久化和虚拟化消息表格，便于查看大量消息。
-
-</details>
-
-<details>
-<summary>繁體中文</summary>
-
-新增本機持久化儲存及虛擬化訊框表格，方便瀏覽大量擷取記錄。
-
-</details>
-
-<details>
-<summary>日本語</summary>
-
-記録のローカル保存と仮想化フレーム表を追加し、大量のメッセージを閲覧しやすくしました。
-
-</details>
-
-<details>
-<summary>한국어</summary>
-
-캡처의 로컬 저장과 가상화된 프레임 표를 추가해 대량의 기록을 탐색할 수 있습니다.
+- Die Anleitung beschreibt lokale Installation, Aufzeichnung und Speicherort der Daten.
 
 </details>
 
 <details>
 <summary>Español</summary>
 
-Se añadieron el almacenamiento local de capturas y una tabla de tramas virtualizada para consultar grandes volúmenes.
+**Novedades**
 
-</details>
+- Captura mensajes WebSocket de páginas, Dedicated Workers y SharedWorkers en Chromium. Identifica las conexiones por pestaña, filtra u ordena la lista y ajusta el intervalo de detección.
+- Consulta los mensajes enviados y recibidos por conexión. Busca por texto o expresión regular, sigue los mensajes nuevos, pausa la captura y exporta a JSON.
+- Envía mensajes por la conexión seleccionada o simula una recepción para observar la respuesta de la aplicación.
 
-<details>
-<summary>Português (Brasil)</summary>
+**Documentación**
 
-Armazenamento local das capturas e tabela de quadros virtualizada para consultar grandes volumes.
-
-</details>
-
-<details>
-<summary>Français</summary>
-
-Ajout de la persistance locale des captures et d’une table de trames virtualisée pour parcourir de grands volumes.
-
-</details>
-
-<details>
-<summary>Deutsch</summary>
-
-Lokale Speicherung und eine virtualisierte Frame-Tabelle erleichtern das Durchsehen großer Aufzeichnungen.
-
-</details>
-
-### 0.5.6 · 2026-09-02
-
-[Version commit · 版本提交](https://github.com/TianJianJun0727/ycloud-websocket-inspector/commit/6a8b43861a43693df6bbab9babd966dc75fab9d7)
-
-<details>
-<summary>English</summary>
-
-- Improved the visibility of connections in the light theme.
-
-</details>
-
-<details>
-<summary>简体中文</summary>
-
-- 改善浅色主题下连接列表的可读性。
-
-</details>
-
-<details>
-<summary>繁體中文</summary>
-
-改善淺色主題下連線清單的可讀性。
-
-</details>
-
-<details>
-<summary>日本語</summary>
-
-ライトテーマで接続一覧を読みやすくしました。
-
-</details>
-
-<details>
-<summary>한국어</summary>
-
-밝은 테마에서 연결 목록의 가독성을 개선했습니다.
-
-</details>
-
-<details>
-<summary>Español</summary>
-
-Se mejoró la legibilidad de la lista de conexiones en el tema claro.
-
-</details>
-
-<details>
-<summary>Português (Brasil)</summary>
-
-Melhoria na legibilidade da lista de conexões no tema claro.
+- La guía explica la instalación local, los controles de captura y dónde se guardan los registros.
 
 </details>
 
 <details>
 <summary>Français</summary>
 
-Meilleure lisibilité de la liste des connexions avec le thème clair.
+**Nouveautés**
 
-</details>
+- Enregistrez les messages WebSocket des pages, Dedicated Workers et SharedWorkers dans Chromium. Repérez les connexions par onglet, filtrez ou triez la liste et réglez l’intervalle de détection.
+- Consultez les messages envoyés et reçus par connexion. Recherchez du texte ou une expression régulière, suivez les nouveaux messages, suspendez la capture et exportez en JSON.
+- Envoyez un message sur la connexion sélectionnée ou simulez une réception pour observer la réaction de l’application.
 
-<details>
-<summary>Deutsch</summary>
+**Documentation**
 
-Die Verbindungsliste ist im hellen Design besser lesbar.
-
-</details>
-
-### 0.5.5 · 2026-09-01
-
-[Version commit · 版本提交](https://github.com/TianJianJun0727/ycloud-websocket-inspector/commit/0a3d8cba60c0004f7e56696da3d67f4e6ef1311e)
-
-<details>
-<summary>English</summary>
-
-- Introduced the Chromium SharedWorker WebSocket Inspector with a connection list and per-connection message inspection.
-
-</details>
-
-<details>
-<summary>简体中文</summary>
-
-- 初版 Chromium SharedWorker WebSocket 调试器，提供连接列表和按连接查看消息的功能。
-
-</details>
-
-<details>
-<summary>繁體中文</summary>
-
-推出 Chromium SharedWorker WebSocket Inspector，提供連線清單及各連線的訊息檢視。
-
-</details>
-
-<details>
-<summary>日本語</summary>
-
-Chromium の SharedWorker 向け WebSocket Inspector を導入し、接続一覧と接続別のメッセージ表示に対応しました。
-
-</details>
-
-<details>
-<summary>한국어</summary>
-
-Chromium SharedWorker용 WebSocket Inspector를 도입해 연결 목록과 연결별 메시지를 볼 수 있게 했습니다.
-
-</details>
-
-<details>
-<summary>Español</summary>
-
-Primera versión del Inspector de WebSockets de SharedWorkers en Chromium, con lista de conexiones y mensajes por conexión.
+- Le guide présente l’installation locale, les commandes de capture et l’emplacement des enregistrements.
 
 </details>
 
 <details>
 <summary>Português (Brasil)</summary>
 
-Primeira versão do Inspector de WebSockets de SharedWorkers no Chromium, com lista de conexões e mensagens por conexão.
+**Novos recursos**
 
-</details>
+- Capture mensagens WebSocket de páginas, Dedicated Workers e SharedWorkers no Chromium. Identifique as conexões por aba, filtre ou ordene a lista e ajuste o intervalo de detecção.
+- Consulte mensagens enviadas e recebidas por conexão. Pesquise por texto ou expressão regular, acompanhe novas mensagens, pause a captura e exporte em JSON.
+- Envie uma mensagem pela conexão selecionada ou simule o recebimento para observar a resposta do aplicativo.
 
-<details>
-<summary>Français</summary>
+**Documentação**
 
-Première version de l’Inspector WebSocket pour les SharedWorkers de Chromium, avec liste des connexions et lecture des messages par connexion.
-
-</details>
-
-<details>
-<summary>Deutsch</summary>
-
-Erste Version des WebSocket-Inspectors für Chromium-SharedWorkers mit Verbindungsliste und Nachrichtenansicht pro Verbindung.
+- O guia explica a instalação local, os controles de captura e onde os registros são armazenados.
 
 </details>
