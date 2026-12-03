@@ -91,7 +91,9 @@ export const filterConnections = (
     const keywords = filters.search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
     return connections.filter((connection) => {
         const domain = connectionDomain(connection);
-        const searchableText = [connection.url, domain].join(' ').toLocaleLowerCase();
+        const searchableText = [connection.url, domain, connection.targetTitle, connection.targetUrl, connection.tabId]
+            .join(' ')
+            .toLocaleLowerCase();
         const matchesSearch = keywords.every((keyword) => fuzzyIncludes(searchableText, keyword));
         const matchesType = !filters.targetTypes.length || filters.targetTypes.includes(connection.targetType);
         const matchesStatus = !filters.statuses.length || filters.statuses.includes(connectionListStatus(connection));

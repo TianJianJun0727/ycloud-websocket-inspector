@@ -22,6 +22,7 @@
     ];
 
     const GROUP_OPTIONS: Array<{ value: ConnectionGroupField; label: MessageKey }> = [
+        { value: 'activity', label: 'byActivity' },
         { value: 'none', label: 'noGrouping' },
         { value: 'type', label: 'byType' },
         { value: 'tab', label: 'byTab' },

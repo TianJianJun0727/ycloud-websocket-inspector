@@ -8,7 +8,7 @@ import { monitorFirefoxWorkers, type FirefoxSite } from './worker-filter';
 function validEvent(event: RealmEvent, origin: string) {
     if (!event || typeof event !== 'object') return false;
     if (
-        !['created', 'opened', 'closed', 'sent', 'received'].includes(event.kind) ||
+        !['created', 'opened', 'error', 'closed', 'sent', 'received'].includes(event.kind) ||
         !['page', 'worker', 'shared_worker'].includes(event.targetType)
     )
         return false;
@@ -71,10 +71,19 @@ function startCapture(port: chrome.runtime.Port, site: FirefoxSite, forgetSite: 
         });
     const apply = (batch: RealmBatch) => {
         if (lastDocument && batch.targetId !== lastDocument) {
+            // The first poll in a new document may already contain its first socket.
+            // The previous document ended by then, even when the poll arrives later.
+            const boundary = batch.events.reduce(
+                (time, event) =>
+                    validEvent(event, site.origin) && event.targetType === 'page' && event.targetId === batch.targetId
+                        ? Math.min(time, event.at)
+                        : time,
+                Date.now(),
+            );
             for (const c of connections.values())
                 if (c.targetType !== 'shared_worker' && c.status !== 'closed') {
                     c.status = 'closed';
-                    c.closedAt = Date.now();
+                    c.closedAt = Math.max(c.createdAt ?? boundary, boundary);
                     dirty = true;
                 }
         }
@@ -88,6 +97,7 @@ function startCapture(port: chrome.runtime.Port, site: FirefoxSite, forgetSite: 
             if (!c) {
                 c = {
                     key,
+                    tabId: e.targetType === 'shared_worker' ? undefined : site.tabId,
                     targetId: e.targetId,
                     targetType: e.targetType,
                     targetTitle: e.targetUrl,
@@ -101,6 +111,11 @@ function startCapture(port: chrome.runtime.Port, site: FirefoxSite, forgetSite: 
                 };
                 connections.set(key, c);
                 dirty = true;
+            }
+            if (e.kind === 'error') {
+                c.hadError = true;
+                dirty = true;
+                continue;
             }
             if (e.kind === 'closed') {
                 c.status = 'closed';

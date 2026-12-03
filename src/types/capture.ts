@@ -43,6 +43,7 @@ export interface ConnectionRecord {
     status: 'connecting' | 'open' | 'closed';
     capturePaused?: boolean;
     frameCount?: number;
+    hadError?: boolean;
 }
 
 export interface ConnectionFilter {

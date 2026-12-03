@@ -25,6 +25,14 @@ Deno.serve({ hostname: '127.0.0.1', port }, async (request) => {
         if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 });
         const id = url.pathname.slice(4);
         if (!/^(page|dedicated|shared)-[0-9a-f-]{36}$/.test(id)) return new Response(null, { status: 400 });
+        if (url.searchParams.has('cycle')) {
+            // Reject the first retry only. Each fixture page uses a fresh connection ID.
+            const prior = events.filter((event) => event.id === id);
+            if (prior.some((event) => event.kind === 'close') && !prior.some((event) => event.kind === 'rejected')) {
+                record(id, 'rejected', null);
+                return new Response(null, { status: 503 });
+            }
+        }
         const { socket, response } = Deno.upgradeWebSocket(request);
         socket.onopen = () => record(id, 'open', null);
         socket.onmessage = ({ data }) => {

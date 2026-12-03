@@ -101,8 +101,12 @@ describe('inspector utils', () => {
 
     test('keeps an explicit empty connection snapshot after a capture reset', () => {
         const staleFallback = [{ key: 'closed-connection' }];
-        expect(resolveConnectionRecords([], staleFallback)).toEqual([]);
-        expect(resolveConnectionRecords(null, staleFallback)).toEqual(staleFallback);
+        expect(
+            resolveConnectionRecords([], () => {
+                throw new Error('Unexpected fallback scan');
+            }),
+        ).toEqual([]);
+        expect(resolveConnectionRecords(null, () => staleFallback)).toEqual(staleFallback);
     });
 
     test('expires transient capture diagnostics without expiring persistent storage errors', () => {

@@ -1,6 +1,7 @@
 <script lang="ts">
+    import { tick } from 'svelte';
     import { Button } from '@/lib/components/ui/button';
-    import { Copy, X } from '@lucide/svelte';
+    import { Copy, FlaskConical, ListTree, X } from '@lucide/svelte';
 
     import { t } from '../language';
     import { formatByteSize } from '../../../lib/frame-utils';
@@ -14,6 +15,11 @@
         formattedPayload: string;
         frame: FrameRecord;
         showMetadata: boolean;
+        canViewContext: boolean;
+        onContext: () => void;
+        canDraft: boolean;
+        hasDraft: boolean;
+        onDraft: () => void;
         onClose: () => void;
         onCopy: () => void;
     }
@@ -54,9 +60,18 @@
         showMetadata,
         onClose,
         onCopy,
+        canDraft,
+        canViewContext,
+        onContext,
+        hasDraft,
+        onDraft,
     }: FrameDetailProps = $props();
     let tab = $state.raw<'payload' | 'raw'>('payload');
     let panel: HTMLElement;
+    let confirming = $state('');
+    const draftKey = $derived(frame.id + '@' + connection?.key);
+    let keepButton = $state<HTMLButtonElement | null>(null);
+    let draftButton = $state<HTMLButtonElement | null>(null);
 </script>
 
 <svelte:window
@@ -104,6 +119,44 @@
             </Button>
         </div>
         <pre>{tab === 'raw' ? frame.payloadData : formattedPayload}</pre>
+        {#if canViewContext}<Button type="button" class="frame-draft-button context-open" onclick={onContext}>
+                <ListTree size={14} />{t('viewContext')}
+            </Button>{/if}
+        {#if canDraft}
+            {#if confirming === draftKey && hasDraft}
+                <div class="draft-confirm">
+                    <p role="status">{t('replaceDraft')}</p>
+                    <Button
+                        type="button"
+                        class="draft-keep"
+                        bind:ref={keepButton}
+                        onclick={async () => {
+                            confirming = '';
+                            await tick();
+                            draftButton?.focus();
+                        }}
+                    >
+                        {t('keepDraft')}
+                    </Button>
+                    <Button type="button" class="draft-replace" onclick={onDraft}>{t('confirmReplaceDraft')}</Button>
+                </div>
+            {:else}
+                <Button
+                    type="button"
+                    bind:ref={draftButton}
+                    class="frame-draft-button"
+                    onclick={async () => {
+                        if (hasDraft) {
+                            confirming = draftKey;
+                            await tick();
+                            keepButton?.focus();
+                        } else onDraft();
+                    }}
+                >
+                    <FlaskConical size={14} aria-hidden="true" />{t('useAsDraft')}
+                </Button>
+            {/if}
+        {/if}
     </section>
     {#if showMetadata}<section class="detail-section metadata-section">
             <h2>{t('metadata')}</h2>

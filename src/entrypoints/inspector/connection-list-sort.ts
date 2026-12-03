@@ -3,15 +3,15 @@ import { getLanguage } from './language';
 
 export type ConnectionSortField = 'time' | 'type' | 'tab' | 'name' | 'frameCount';
 export type ConnectionSortDirection = 'asc' | 'desc';
-export type ConnectionGroupField = 'none' | 'type' | 'tab' | 'name';
+export type ConnectionGroupField = 'activity' | 'none' | 'type' | 'tab' | 'name';
 
 export interface ConnectionListSort {
     field: ConnectionSortField;
     direction: ConnectionSortDirection;
 }
 
-export const DEFAULT_CONNECTION_LIST_SORT: ConnectionListSort = { field: 'type', direction: 'asc' };
-export const DEFAULT_CONNECTION_GROUP: ConnectionGroupField = 'none';
+export const DEFAULT_CONNECTION_LIST_SORT: ConnectionListSort = { field: 'time', direction: 'desc' };
+export const DEFAULT_CONNECTION_GROUP: ConnectionGroupField = 'activity';
 
 const TARGET_TYPE_ORDER: Record<WebSocketTargetType, number> = {
     page: 0,
@@ -48,7 +48,9 @@ export const parseConnectionListSort = (value: string | null): ConnectionListSor
 
 /** 从本地存储中安全恢复连接分组偏好。 */
 export const parseConnectionGroup = (value: string | null): ConnectionGroupField => {
-    return value === 'type' || value === 'tab' || value === 'name' ? value : DEFAULT_CONNECTION_GROUP;
+    return value === 'none' || value === 'type' || value === 'tab' || value === 'name'
+        ? value
+        : DEFAULT_CONNECTION_GROUP;
 };
 
 /** 按用户选择排序连接，并使用时间与连接键保证结果稳定。 */

@@ -77,6 +77,13 @@
             <label>测试消息 <input id="text" value="ping" maxlength="4096" required /></label>
             <button id="send" disabled>向三个连接发送</button>
         </form>
+        <section>
+            <h2>同地址重连</h2>
+            <button id="cycle-open">建立连接</button>
+            <button id="cycle-close" disabled>断开</button>
+            <output id="cycle-status">未连接</output>
+            <p>第二次握手会被拒绝，第三次可恢复。成功后会自动收发一条测试消息。</p>
+        </section>
         <h2>页面收到的事件</h2>
         <ol id="log" aria-live="polite"></ol>
         <a href="/events" target="_blank" rel="noopener">查看 Deno 服务端记录</a>

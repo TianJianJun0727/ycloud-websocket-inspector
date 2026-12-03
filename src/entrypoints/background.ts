@@ -261,7 +261,7 @@ export default defineBackground(() => {
             targetType: target?.type || current.targetType || 'shared_worker',
             targetTitle:
                 target?.title || current.targetTitle || targetTypeFallbackTitle(target?.type || 'shared_worker'),
-            targetUrl: target?.url || current.targetUrl || '',
+            targetUrl: current.targetUrl || target?.url || '',
             url: socket?.url || current.url || '',
             createdAt: socket?.createdAt || current.createdAt || Date.now(),
             ...updates,
@@ -327,7 +327,8 @@ export default defineBackground(() => {
                 connectionRecords.set(connection.key, {
                     ...connection,
                     status: 'closed',
-                    closedAt: connection.closedAt || Date.now(),
+                    // A restored session has no observed close time for sockets still open at shutdown.
+                    closedAt: connection.closedAt ?? null,
                 });
             }
             let maximumId = 0;
@@ -1345,6 +1346,7 @@ export default defineBackground(() => {
         await Promise.all(Array.from({ length: workerCount }, worker));
         return partialScanFailed;
     };
+    let newTabDuringScan = false;
     const scanTargets = async () => {
         if (scanning || resettingCapture || uiPorts.size === 0) return;
         scanning = true;
@@ -1408,8 +1410,25 @@ export default defineBackground(() => {
             scanning = false;
             initialScanning = false;
             broadcast();
+            if (newTabDuringScan) {
+                newTabDuringScan = false;
+                void scanTargets();
+            }
         }
     };
+    chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+        if (
+            !uiPorts.size ||
+            resettingCapture ||
+            (!change.url && !change.status) ||
+            !/^(https?|file):/.test(tab.url ?? '')
+        )
+            return;
+        if ([...attachedTargets.values()].some((target) => target.type === 'page' && target.tabId === tabId)) return;
+        // Use the existing bounded discovery queue. Coalesce navigations during an active scan.
+        if (scanning) newTabDuringScan = true;
+        else void scanTargets();
+    });
     /** 手动重新扫描时覆盖刷新目标和枚举目标的完整过程，确保界面持续显示扫描状态。 */
     const rescanTargets = async (): Promise<void> => {
         if (scanning || resettingCapture || uiPorts.size === 0) return;
@@ -1517,6 +1536,21 @@ export default defineBackground(() => {
         }
         if (method === 'Runtime.executionContextsCleared') {
             targetExecutionContexts.delete(targetId);
+            const page = attachedTargets.get(targetId);
+            if (page?.type === 'page') {
+                // A reload can discard the document before CDP reports its socket closes.
+                for (const [requestId, socket] of socketMaps.get(targetId) ?? [])
+                    if (socket.status !== 'closed') closeSocketRecord(targetId, requestId, socket);
+                page.discoveredSockets = [];
+                runtimeSocketAliases.get(targetId)?.clear();
+                broadcast();
+            }
+            return;
+        }
+        if (method === 'Page.frameNavigated' && isRecord(params?.frame)) {
+            const page = attachedTargets.get(targetId);
+            if (page?.type === 'page' && !params.frame.parentId && typeof params.frame.url === 'string')
+                page.url = params.frame.url;
             return;
         }
         if (method === 'Runtime.bindingCalled') {
@@ -1653,6 +1687,15 @@ export default defineBackground(() => {
             return;
         }
         if (method === 'Network.webSocketHandshakeResponseReceived') {
+            if (
+                isRecord(params.response) &&
+                typeof params.response.status === 'number' &&
+                params.response.status >= 400
+            ) {
+                upsertConnectionRecord(targetId, requestId, { hadError: true });
+                broadcast();
+                return;
+            }
             const socket = sockets?.get(requestId);
             if (socket) socket.status = 'open';
             upsertConnectionRecord(targetId, requestId, { status: 'open', closedAt: null });
@@ -1672,6 +1715,7 @@ export default defineBackground(() => {
             return;
         }
         if (method === 'Network.webSocketFrameError') {
+            upsertConnectionRecord(targetId, requestId, { hadError: true });
             pushDiagnostic(
                 'error',
                 (typeof params.errorMessage === 'string' && params.errorMessage) || 'WebSocket frame error',

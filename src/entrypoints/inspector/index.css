@@ -1135,9 +1135,8 @@ button {
 }
 .connection-row .mini-switch {
     position: absolute;
-    inset-inline-end: 15px;
-    top: 50%;
-    transform: translateY(-50%);
+    inset-inline-end: 10px;
+    top: 8px;
     border: 0;
     padding: 0;
     cursor: pointer;
@@ -1151,8 +1150,8 @@ button {
     max-width: 100%;
     align-items: center;
     gap: 10px;
-    min-height: 106px;
-    padding: 11px 54px 13px 14px;
+    min-height: 72px;
+    padding: 7px 9px 7px 10px;
     border: 1px solid transparent;
     border-radius: 9px;
     text-align: left;
@@ -1210,34 +1209,46 @@ button {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-.connection-domain {
-    display: block;
-    width: 100%;
+.connection-copy .connection-source {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.connection-copy .connection-owner-line {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 2px;
-}
-.connection-owner-badges {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 5px;
-}
-.connection-copy .connection-time {
-    margin-top: 2px;
     color: var(--muted);
-    font-family: ui-monospace, SFMono-Regular, monospace;
+}
+.connection-more {
+    align-self: center;
+    background: transparent;
+    border: 0;
+    color: var(--accent-strong);
+    padding: 6px;
+    cursor: pointer;
+}
+.connection-status-line time {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+}
+.connection-group-header.activity-group {
+    width: 100%;
+    border: 0;
+    border-radius: 4px;
+    background: var(--surface-solid);
+    cursor: pointer;
+    padding: 6px 8px;
+}
+.connection-group-header.activity-group:hover {
+    background: var(--hover);
+}
+.connection-group-header .group-count {
+    font-variant-numeric: tabular-nums;
+}
+.connection-dot.status-error {
+    background: var(--error);
+    box-shadow: none;
+}
+.connection-status-line .error-text {
+    color: var(--error);
 }
 .connection-copy strong {
-    font-size: 11px;
+    padding-inline-end: 43px;
+    font-size: 12px;
 }
 .connection-copy small {
     margin-top: 3px;
@@ -1783,6 +1794,8 @@ button {
     font-size: 11px;
     line-height: 1.6;
 }
+.frame-draft-button,
+.draft-confirm button,
 .simulation-submit {
     display: inline-flex;
     align-items: center;
@@ -2094,4 +2107,143 @@ button {
     .toggle-control > span::after {
         transition: none;
     }
+}
+
+.frame-table .lifecycle-row {
+    color: var(--muted);
+    background: var(--hover);
+    cursor: default;
+}
+.lifecycle-label {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-weight: 600;
+}
+.frame-draft-button,
+.draft-confirm {
+    margin-top: 10px;
+}
+.draft-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.draft-confirm p {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 12px;
+}
+.draft-confirm .draft-keep {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--text);
+}
+.frame-draft-button:hover,
+.draft-confirm button:hover {
+    border-color: var(--accent);
+}
+.parallel-id {
+    color: var(--accent-strong);
+    font-family: ui-monospace, monospace;
+    white-space: nowrap;
+}
+.frame-table .lifecycle-row td:not(.column-time) {
+    font-family: inherit;
+}
+.lifecycle-row[data-lifecycle='reconnectEvent'] .lifecycle-label {
+    color: var(--accent-strong);
+}
+
+/* Keep message previews visible alongside the detail panel. */
+.messages-panel {
+    container-type: inline-size;
+}
+@container (max-width: 610px) {
+    .frame-table {
+        min-width: 0;
+    }
+    .frame-table th,
+    .frame-table td {
+        padding-inline: 7px;
+    }
+    .frame-table .column-time {
+        width: 108px;
+    }
+    .frame-table .clock-date {
+        display: none;
+    }
+    .frame-table .column-direction {
+        width: 104px;
+    }
+    .frame-table .column-size {
+        width: 52px;
+    }
+}
+
+.messages-panel {
+    position: relative;
+}
+.table-scroll {
+    overflow-anchor: none;
+}
+.search-field .filter-pin,
+.reconnect-jump,
+.context-return,
+.unread-jump {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    color: var(--accent-strong);
+    border-radius: 6px;
+}
+.search-field .filter-pin {
+    width: 25px;
+    height: 24px;
+    flex-shrink: 0;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+}
+.search-field .filter-pin[aria-pressed='true'],
+.search-field .filter-pin:hover,
+.reconnect-jump:hover {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+}
+.reconnect-jump {
+    position: absolute;
+    inset-inline-end: 8px;
+    bottom: 4px;
+    min-width: 32px;
+    min-height: 21px;
+    border: 1px solid var(--border);
+    background: var(--surface-solid);
+    font-size: 11px;
+}
+.connection-row:has(.reconnect-jump) .connection-status-line {
+    padding-inline-end: 45px;
+}
+.context-return,
+.unread-jump {
+    border: 1px solid var(--border);
+    background: var(--surface-solid);
+    padding: 5px 9px;
+    font-size: 12px;
+}
+.context-open {
+    margin-inline-end: 6px;
+}
+.frame-table tr[data-located] {
+    box-shadow: inset 3px 0 var(--accent);
+    background: var(--accent-soft);
+}
+.unread-jump {
+    position: absolute;
+    inset-inline-end: 20px;
+    bottom: 12px;
+    z-index: 5;
+    box-shadow: 0 2px 8px var(--border);
 }

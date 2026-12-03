@@ -44,3 +44,31 @@ globalThis.addEventListener('pagehide', () => {
     shared?.port.close();
 });
 if (sessionStorage.getItem('ws-fixture-active') === '1') begin();
+
+const cycleUrl = new URL('/ws/page-' + crypto.randomUUID() + '?cycle=1', location.href);
+cycleUrl.protocol = 'ws:';
+const openCycle = document.querySelector('#cycle-open');
+const closeCycle = document.querySelector('#cycle-close');
+const cycleStatus = document.querySelector('#cycle-status');
+let cycleSocket;
+let cycleNumber = 0;
+openCycle.onclick = () => {
+    openCycle.disabled = true;
+    const socket = new WebSocket(cycleUrl);
+    cycleSocket = socket;
+    cycleNumber++;
+    cycleStatus.dataset.url = socket.url;
+    socket.onopen = () => {
+        closeCycle.disabled = false;
+        socket.send('attempt-' + cycleNumber);
+    };
+    socket.onmessage = (event) => {
+        cycleStatus.textContent = event.data;
+    };
+    socket.onclose = () => {
+        openCycle.disabled = false;
+        closeCycle.disabled = true;
+        cycleStatus.textContent = 'closed-' + cycleNumber;
+    };
+};
+closeCycle.onclick = () => cycleSocket?.close(1000);

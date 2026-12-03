@@ -1,7 +1,6 @@
 <script lang="ts">
     import ConnectionAddresses from './ConnectionAddresses.svelte';
     import * as Popover from '@/lib/components/ui/popover';
-    import { Label } from '@/lib/components/ui/label';
     import { Input } from '@/lib/components/ui/input';
     import { Button } from '@/lib/components/ui/button';
     import {
@@ -12,19 +11,25 @@
         Download,
         FlaskConical,
         ListEnd,
+        Pin,
+        ArrowLeft,
         Search,
         Trash2,
     } from '@lucide/svelte';
 
     import { type MessageKey, t } from '../language';
     import type { CaptureDiagnostic, ConnectionFilter, ConnectionRecord } from '../../../types/capture';
-    import { displayConnection } from '../inspector-helpers';
+    import { connectionStateLabel, displayConnection } from '../inspector-helpers';
 
     interface FrameToolbarProps {
         activeFilter: ConnectionFilter;
         captureError?: CaptureDiagnostic;
         disconnected: boolean;
         followLatest: boolean;
+        pinned: boolean;
+        inContext: boolean;
+        onTogglePin: () => void;
+        onReturn: () => void;
         selectedConnection: string | null;
         selectedConnectionData?: ConnectionRecord;
         selectedFrameCount: number;
@@ -50,6 +55,10 @@
         captureError,
         disconnected,
         followLatest,
+        pinned,
+        inContext,
+        onTogglePin,
+        onReturn,
         selectedConnection,
         selectedConnectionData,
         selectedFrameCount,
@@ -100,75 +109,80 @@
         {#if filtering}<span class="result-count" title={t('matchingFrames')} aria-label={t('matchingFrames')}>
                 {matchingFrameCount} / {selectedFrameCount}
             </span>{/if}
-        <span class={`frame-connection-status${disconnected || storageError || captureError ? ' is-error' : ''}`}>
+        <span class={`frame-connection-status${disconnected ? ' is-error' : ''}`}>
             <span
                 aria-hidden="true"
-                class={`connection-dot status-${
-                    disconnected
-                        ? 'closed'
-                        : storageError || captureError
-                          ? 'error'
-                          : (selectedConnectionData?.status ?? 'closed')
-                }`}
+                class={`connection-dot status-${disconnected ? 'closed' : (selectedConnectionData?.status ?? 'closed')}`}
             ></span>
             {disconnected
                 ? t('backgroundDisconnected')
-                : storageError
-                  ? t('storageError')
-                  : captureError
-                    ? t('captureError')
-                    : selectedConnectionData?.status === 'connecting'
-                      ? t('connecting')
-                      : selectedConnectionData?.status === 'closed'
-                        ? t('closed')
-                        : selectedConnectionData
-                          ? t('recording')
-                          : t('disconnected')}
+                : selectedConnectionData
+                  ? connectionStateLabel(selectedConnectionData)
+                  : t('disconnected')}
         </span>
+        {#if storageError || captureError}
+            <span class="frame-connection-status is-error" title={(storageError ?? captureError)?.message}>
+                {storageError ? t('storageError') : t('captureError')}
+            </span>
+        {/if}
     </div>
     <div class="toolbar-controls">
         <div class="toolbar-query-group">
-            <Label class="search-field">
-                <Search size={15} />
-                <Input
-                    bind:ref={searchInput}
-                    aria-label={t('searchMessages')}
-                    title={t('searchMessages') + ' (/)'}
-                    onkeydown={(event) => {
-                        if (event.key === 'Escape' && filtering && !event.isComposing) {
-                            event.preventDefault();
-                            onResetFilter();
-                        }
-                    }}
-                    disabled={!selectedConnection}
-                    oninput={(event) => onFilterChange('search', event.currentTarget.value)}
-                    placeholder={t('searchMessages')}
-                    value={activeFilter.search}
-                />
-            </Label>
-            {#if filtering}<Button
-                    type="button"
-                    class="bare-button"
-                    aria-label={t('resetMessageFilters')}
-                    title={t('resetMessageFilters')}
-                    onclick={() => {
-                        onResetFilter();
-                        searchInput?.focus();
-                    }}
-                >
-                    <X size={14} />
-                </Button>{/if}
-            <div class="segmented-control">
-                {#each DIRECTIONS as { value, label, icon: Icon } (value)}<Button
-                        class={activeFilter.direction === value ? 'is-active' : ''}
+            {#if inContext}<Button class="context-return" onclick={onReturn} type="button">
+                    <ArrowLeft size={14} />{t('returnResults')}
+                </Button>{:else}
+                <div class="search-field">
+                    <Search size={15} />
+                    <Input
+                        bind:ref={searchInput}
+                        aria-label={t('searchMessages')}
+                        title={t('searchMessages') + ' (/)'}
+                        onkeydown={(event) => {
+                            if (event.key === 'Escape' && filtering && !event.isComposing) {
+                                event.preventDefault();
+                                onResetFilter();
+                            }
+                        }}
                         disabled={!selectedConnection}
-                        onclick={() => onFilterChange('direction', value)}
+                        oninput={(event) => onFilterChange('search', event.currentTarget.value)}
+                        placeholder={t('searchMessages')}
+                        value={activeFilter.search}
+                    />
+                    <Button
                         type="button"
+                        class="filter-pin"
+                        aria-pressed={pinned}
+                        aria-label={t('pinSearch')}
+                        title={t('pinSearch')}
+                        disabled={!selectedConnection}
+                        onclick={onTogglePin}
                     >
-                        {#if Icon}<Icon size={14} />{/if}
-                        {t(label)}
-                    </Button>{/each}
-            </div>
+                        <Pin size={14} />
+                    </Button>
+                </div>
+                {#if filtering}<Button
+                        type="button"
+                        class="bare-button"
+                        aria-label={t('resetMessageFilters')}
+                        title={t('resetMessageFilters')}
+                        onclick={() => {
+                            onResetFilter();
+                            searchInput?.focus();
+                        }}
+                    >
+                        <X size={14} />
+                    </Button>{/if}
+                <div class="segmented-control">
+                    {#each DIRECTIONS as { value, label, icon: Icon } (value)}<Button
+                            class={activeFilter.direction === value ? 'is-active' : ''}
+                            disabled={!selectedConnection}
+                            onclick={() => onFilterChange('direction', value)}
+                            type="button"
+                        >
+                            {#if Icon}<Icon size={14} />{/if}
+                            {t(label)}
+                        </Button>{/each}
+                </div>{/if}
         </div>
         <Button
             aria-label={t('openSimulator')}

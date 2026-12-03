@@ -1,5 +1,169 @@
 # Changelog · 更新日志
 
+## 0.0.8 · 2026-12-03
+
+<details>
+<summary>简体中文</summary>
+
+**新功能**
+
+- 左侧按活动状态整理连接。同一来源、同一地址的连续重连共用一行，显示最新状态。同地址的并发连接仍可分别查看。
+- 消息时间线标出断开和重连的时间。已有搜索和方向筛选会随连接保留。
+- 可将完整的文本帧带入模拟器，编辑后手动执行。
+- 在窄面板中查看详情时，消息预览仍然可见。
+- 可固定关键词和方向跨连接搜索，从匹配消息查看上下文并返回。点击重连次数可定位最近一次重连，查看距上次断开的时间。滚动阅读历史时会保留位置，点击新消息提示可恢复跟随。
+
+**问题修复**
+
+- 修复 Firefox 刷新时新页面在下次采集前立即建连，导致同地址连接被拆成两行的问题。
+- Edge 在 Inspector 打开期间会主动发现新标签页。刷新页面时，旧页面的连接会及时标为已关闭。
+
+</details>
+
+<details>
+<summary>繁體中文</summary>
+
+**新功能**
+
+- 左側依活動狀態整理連線。同一來源與位址的連續重連共用一列，顯示最新狀態。同時開啟的連線可分別查看。
+- 訊息記錄標示中斷和重新連線的時間，並保留關鍵字與方向篩選。
+- 可將完整的文字訊框帶入模擬器，編輯後手動執行。
+- 在較窄的面板檢視詳細資料時，訊息預覽仍然可見。
+- 可固定關鍵字與方向跨連線搜尋，查看符合條件訊息的前後文並返回。點選重連次數可跳至最近一次嘗試，查看距中斷的時間。捲動閱讀歷史時會保留位置，點選新訊息提示可回到最新訊息。
+
+**錯誤修正**
+
+- 修正 Firefox 重新整理分頁後，新頁面在下次擷取前立即建立連線，導致同一位址分成兩列的問題。
+- 開啟 Inspector 後，Edge 會主動偵測新分頁。重新整理時，舊頁面的連線會及時標為已關閉。
+
+</details>
+
+<details>
+<summary>English</summary>
+
+**New features**
+
+- Browse connections by activity. Sequential attempts from the same source to the same URL share one row showing the latest state. Concurrent sockets stay separate.
+- See disconnects and reconnect attempts alongside captured messages. Search and direction filters carry over across attempts.
+- Open a complete text frame as an editable simulator draft and run it when ready.
+- Message previews remain visible when the details pane is open in a narrow window.
+- Pin filters across connections, open a matching message in context and return to it. Select the reconnect count to jump to the latest attempt and see the time since disconnect. Reading older messages holds your place, with a shortcut back to live traffic.
+
+**Bug fixes**
+
+- Reloading a monitored Firefox tab now keeps sequential connections to the same URL together, even when the new page opens its socket before the next capture poll.
+- Edge discovers newly opened tabs while the Inspector is open and retires sockets from the previous document on reload.
+
+</details>
+
+<details>
+<summary>日本語</summary>
+
+**新機能**
+
+- 接続を状態別に表示します。同じ接続元から同じ URL への再接続は一行にまとめ、最新の状態を表示します。同時に開いている接続は個別に確認できます。
+- 切断と再接続の時刻がメッセージ履歴に表示されます。検索条件と送受信の絞り込みは引き継がれます。
+- テキストフレームの全文をシミュレーターの下書きに取り込み、編集してから実行できます。
+- 狭いウィンドウで詳細を開いても、メッセージのプレビューを確認できます。
+- 接続をまたいで絞り込みを固定でき、検索結果から前後のメッセージを確認して元の行に戻れます。再接続回数を押すと直近の試行と切断からの経過時間が表示されます。履歴を読む間は位置を保持し、新着から追従を再開できます。
+
+**不具合修正**
+
+- Firefox で再読み込み直後に接続した場合も、同じ URL への再接続が履歴で分かれなくなりました。
+- Inspector の使用中に Edge で新しいタブを検出し、再読み込み時に古いページの接続を切断済みとして表示するようになりました。
+
+</details>
+
+<details>
+<summary>한국어</summary>
+
+**새 기능**
+
+- 연결을 활동 상태별로 확인할 수 있습니다. 같은 출처에서 같은 URL로 순차적으로 재연결하면 한 행에 최신 상태가 표시됩니다. 동시 연결은 개별적으로 표시됩니다.
+- 메시지 기록에서 연결이 끊긴 시각과 재연결을 시도한 시각을 확인할 수 있습니다. 검색어와 송수신 필터도 유지됩니다.
+- 온전한 텍스트 프레임을 시뮬레이터 초안으로 열고 편집한 뒤 직접 실행할 수 있습니다.
+- 좁은 창에서 상세 정보를 열어도 메시지 미리보기를 볼 수 있습니다.
+- 연결을 바꿔도 필터를 고정하고 검색 결과의 앞뒤 메시지를 확인한 뒤 돌아갈 수 있습니다. 재연결 횟수를 누르면 최근 시도와 연결 종료 후 경과 시간이 표시됩니다. 이전 메시지를 읽는 동안 위치를 유지하며 새 메시지로 바로 이동할 수 있습니다.
+
+**버그 수정**
+
+- Firefox 탭을 새로 고친 직후 다음 수집 주기 전에 연결해도 같은 URL의 재연결이 두 행으로 나뉘지 않도록 수정했습니다.
+- Inspector가 열려 있으면 Edge에서 새 탭을 감지하며, 새로 고침 시 이전 페이지의 연결을 종료된 상태로 표시합니다.
+
+</details>
+
+<details>
+<summary>Deutsch</summary>
+
+**Neue Funktionen**
+
+- Die Liste gruppiert Verbindungen nach Aktivität. Aufeinanderfolgende Verbindungen derselben Quelle zur selben URL teilen eine Zeile mit dem aktuellen Status. Parallele Verbindungen bleiben einzeln sichtbar.
+- Trennungen und erneute Verbindungsversuche erscheinen im Nachrichtenverlauf. Suchbegriff und Richtungsfilter bleiben erhalten.
+- Vollständige Textframes lassen sich als Entwurf im Simulator öffnen, bearbeiten und manuell ausführen.
+- Die Nachrichtenvorschau bleibt auch in schmalen Fenstern mit geöffnetem Detailbereich sichtbar.
+- Filter lassen sich für mehrere Verbindungen anheften. Treffer können im Kontext geöffnet und wieder aufgerufen werden. Die Anzahl der Neuversuche führt zum letzten Versuch und zeigt die Zeit seit der Trennung. Beim Lesen älterer Nachrichten bleibt die Position erhalten.
+
+**Fehlerbehebungen**
+
+- Öffnet eine Firefox-Seite direkt nach dem Neuladen eine Verbindung, bleibt der Verlauf für dieselbe URL auch zwischen zwei Erfassungszyklen zusammen.
+- Bei geöffnetem Inspector erkennt Edge neue Tabs und markiert Verbindungen des vorherigen Dokuments beim Neuladen als geschlossen.
+
+</details>
+
+<details>
+<summary>Español</summary>
+
+**Novedades**
+
+- La lista agrupa las conexiones por actividad. Los intentos sucesivos desde el mismo origen a la misma URL comparten una fila con el estado actual. Las conexiones simultáneas se muestran por separado.
+- El historial intercala las desconexiones y los intentos de reconexión con los mensajes y conserva los filtros de búsqueda y dirección.
+- Puedes abrir una trama de texto completa como borrador del simulador, editarla y ejecutarla manualmente.
+- La vista previa del mensaje sigue visible al abrir los detalles en una ventana estrecha.
+- Fija los filtros al cambiar de conexión y abre un resultado en su contexto sin perderlo. El contador lleva al último intento de reconexión e indica el tiempo desde la desconexión. Al leer el historial, la posición se mantiene y puedes volver a los mensajes nuevos.
+
+**Correcciones**
+
+- Al recargar una pestaña de Firefox, las conexiones a la misma URL permanecen agrupadas aunque la página abra el socket antes de la siguiente lectura.
+- Con el Inspector abierto, Edge detecta las pestañas nuevas y marca como cerradas las conexiones de la página anterior al recargarla.
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+**Nouveautés**
+
+- La liste regroupe les connexions par activité. Les tentatives successives depuis la même source vers la même URL occupent une ligne qui affiche leur dernier état. Les connexions simultanées restent distinctes.
+- Les coupures et les tentatives de reconnexion apparaissent dans le fil des messages. Les filtres de recherche et de direction sont conservés.
+- Ouvrez une trame de texte complète dans le simulateur, modifiez le brouillon puis lancez la simulation.
+- L’aperçu des messages reste visible lorsque le volet de détails est ouvert dans une fenêtre étroite.
+- Épinglez les filtres entre connexions, consultez le contexte d’un résultat puis retrouvez-le. Le compteur mène à la dernière tentative et indique le temps écoulé depuis la coupure. La lecture de l’historique conserve votre position avec un accès aux nouveaux messages.
+
+**Correctifs**
+
+- Dans Firefox, une connexion ouverte dès le rechargement de la page reste dans le même historique, même si elle précède le relevé suivant.
+- Lorsque l’Inspector est ouvert, Edge détecte les nouveaux onglets et marque les connexions de la page précédente comme fermées au rechargement.
+
+</details>
+
+<details>
+<summary>Português (Brasil)</summary>
+
+**Novidades**
+
+- A lista agrupa as conexões por atividade. Tentativas consecutivas da mesma origem para a mesma URL aparecem em uma linha com o estado atual. Conexões simultâneas aparecem separadamente.
+- O histórico mostra quando a conexão caiu e quando houve uma nova tentativa. A busca e o filtro de direção são mantidos.
+- Abra um quadro de texto completo como rascunho no simulador, edite o conteúdo e execute a simulação manualmente.
+- A prévia das mensagens continua visível mesmo com o painel de detalhes aberto em uma janela estreita.
+- Fixe os filtros ao trocar de conexão e veja o contexto de um resultado sem perder a seleção. O contador leva à última tentativa e mostra o tempo desde a desconexão. Ao ler o histórico, a posição é preservada e um atalho leva às novas mensagens.
+
+**Correções**
+
+- Ao recarregar uma aba no Firefox, conexões com a mesma URL continuam agrupadas mesmo quando a página abre o socket antes da próxima coleta.
+- Com o Inspector aberto, o Edge detecta novas abas e marca as conexões da página anterior como encerradas ao recarregar.
+
+</details>
+
 ## 0.0.7 · 2026-12-02
 
 <details>

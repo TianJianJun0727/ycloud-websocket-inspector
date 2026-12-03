@@ -65,8 +65,8 @@ export const orderRecentFrames = <T extends { id: number; receivedAt?: number; t
     return sortOrder === 'asc' ? limited : limited.reverse();
 };
 /** 优先采用后台快照，缺失时回退到帧推导结果。 */
-export const resolveConnectionRecords = <T>(connectionSnapshot: T[] | null, fallbackRecords: T[]): T[] => {
-    return Array.isArray(connectionSnapshot) ? connectionSnapshot : fallbackRecords;
+export const resolveConnectionRecords = <T>(connectionSnapshot: T[] | null, fallbackRecords: () => T[]): T[] => {
+    return Array.isArray(connectionSnapshot) ? connectionSnapshot : fallbackRecords();
 };
 /** 判断诊断是否仍在有效期内，永久错误不会过期。 */
 export const isActiveDiagnostic = (diagnostic: { expiresAt?: number | null }, now = Date.now()): boolean => {

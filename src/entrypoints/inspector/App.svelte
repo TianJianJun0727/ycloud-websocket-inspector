@@ -2,7 +2,7 @@
     import * as Resizable from '@/lib/components/ui/resizable';
     import { browser } from 'wxt/browser';
 
-    import { onMount, untrack } from 'svelte';
+    import { onMount, tick, untrack } from 'svelte';
     import { createSubscriber } from 'svelte/reactivity';
     import { t, getLanguage } from './language';
     import { FRAME_STORE_LIMITS } from '../../lib/frame-store';
@@ -40,6 +40,7 @@
         serializeConnectionListFilters,
     } from './connection-list-filter';
     import { parseConnectionGroup, parseConnectionListSort, sortConnections } from './connection-list-sort';
+    import { buildConnectionHistory, timelineRows } from './connection-history';
     import { createDemoPort } from './demo-port';
     import { buildConnections } from './inspector-helpers';
     import { DEFAULT_DISPLAY_SETTINGS, DEFAULT_SCAN_INTERVAL_MS, SCAN_INTERVAL_OPTIONS } from './settings';
@@ -53,6 +54,7 @@
         type ThemePreference,
     } from './theme';
     import { watchPreference } from './saved-preference.svelte';
+    import type { ReadingPosition } from './timeline-reading';
     import VirtualizedFrameTable from './VirtualizedFrameTable.svelte';
 
     const LIMITS = FRAME_STORE_LIMITS;
@@ -182,7 +184,7 @@
     let detailClose = $state<HTMLButtonElement | null>(null);
     let returnToFrame: number | null = null;
     let focusDetail = false;
-    const simulationDrafts = new Map<string, SimulationDraft>();
+    const simulationDrafts = new Map<string, Partial<SimulationDraft>>();
     let simulationTimeout: number | null = null;
     let activeSimulationId: string | null = null;
     let runtime = $state.raw<RuntimeState>(INITIAL_RUNTIME);
@@ -207,6 +209,10 @@
         trackSystemColor();
         return resolveDarkMode(colorMode);
     });
+    let pinnedFilter = $state.raw<ConnectionFilter | null>(null);
+    let context = $state.raw<{ result: number | null } | null>(null);
+    let reading = $state.raw<ReadingPosition | null>(null);
+    let locatedEvent = $state<string | null>(null);
     let followLatest = $state(true);
     let copied = $state(false);
     let simulationOpen = $state(false);
@@ -214,20 +220,29 @@
     let simulationResult = $state.raw<SimulationResult | null>(null);
     let simulationSessionId = $state(0);
     const records = $derived(
-        resolveConnectionRecords(runtime.connections, buildConnections(runtime.targets, runtime.frameBuckets)),
+        resolveConnectionRecords(runtime.connections, () => buildConnections(runtime.targets, runtime.frameBuckets)),
     );
+    const history = $derived(buildConnectionHistory(records));
     const connections = $derived(
-        records.map((connection) => ({
-            ...connection,
-            frameCount: runtime.frameBuckets[connection.key]?.length || 0,
+        history.heads.map((head) => ({
+            ...head,
+            frameCount: history.attempts
+                .get(head.key)!
+                .reduce((sum, attempt) => sum + (runtime.frameBuckets[attempt.key]?.length ?? 0), 0),
         })),
     );
     const filteredConnections = $derived(
         sortConnections(filterConnections(connections, connectionFilters), connectionSort),
     );
     const connectionDomains = $derived(collectConnectionDomains(connections));
-    const activeFilter = $derived(selectedConnection ? filters[selectedConnection] || DEFAULT_FILTER : DEFAULT_FILTER);
-    const selectedFrames = $derived(selectedConnection ? runtime.frameBuckets[selectedConnection] || [] : []);
+    const selectedAttempts = $derived((selectedConnection && history.attempts.get(selectedConnection)) || []);
+    const selectedConnectionData = $derived(selectedAttempts.at(-1));
+    const savedFilter = $derived(
+        pinnedFilter ?? (selectedConnection ? filters[selectedConnection] : null) ?? DEFAULT_FILTER,
+    );
+    const filtering = $derived(Boolean(savedFilter.search.trim() || savedFilter.direction !== 'all'));
+    const activeFilter = $derived(context ? DEFAULT_FILTER : savedFilter);
+    const selectedFrames = $derived(selectedAttempts.flatMap(({ key }) => runtime.frameBuckets[key] ?? []));
     const heartbeatMessages = $derived(
         heartbeatMessagesText
             .split(',')
@@ -245,7 +260,15 @@
     const recentFrames = $derived(orderRecentFrames(filteredFrames, 'asc', filteredFrames.length));
     const visibleFrames = $derived(sortOrder === 'asc' ? recentFrames : [...recentFrames].reverse());
     const selectedFrame = $derived(selectedFrames.find(({ id }) => id === selectedFrameId));
-    const selectedConnectionData = $derived(connections.find(({ key }) => key === selectedConnection));
+    const rows = $derived(
+        activeFilter.direction === 'all' && !activeFilter.search.trim()
+            ? timelineRows(visibleFrames, selectedAttempts, sortOrder)
+            : visibleFrames,
+    );
+    let simulatorKey = $state<string | null>(null);
+    $effect(() => {
+        if (simulationOpen && simulatorKey !== selectedConnectionData?.key) closeSimulator();
+    });
     $effect(() => {
         const currentKeys = new Set(records.filter((record) => record.status !== 'closed').map((record) => record.key));
         for (const key of simulationDrafts.keys()) {
@@ -271,7 +294,7 @@
         runtime.diagnostics.find(
             (item) =>
                 item.level === 'error' &&
-                item.source !== 'storage' &&
+                item.source === 'capture' &&
                 isActiveDiagnostic(item, Math.max(diagnosticTime, Date.now())) &&
                 (!item.targetId || item.targetId === selectedConnectionData?.targetId),
         ),
@@ -363,17 +386,70 @@
             document.removeEventListener('visibilitychange', syncSeason);
         };
     });
+    let lastSelectedHead: string | undefined;
     $effect(() => {
-        if (selectedConnection !== null && !connections.some(({ key }) => key === selectedConnection))
-            selectedConnection = null;
+        if (selectedConnection && !history.attempts.has(selectedConnection)) {
+            // A retained live socket can outlast its oldest, frame-free attempt.
+            const retained = lastSelectedHead && history.attempts.get(lastSelectedHead)?.[0]?.key;
+            const filter = filters[selectedConnection];
+            if (retained && filter) filters = { ...filters, [retained]: filter };
+            selectedConnection = retained || null;
+            if (!retained) {
+                context = null;
+                resetReading();
+                selectedFrameId = null;
+            }
+        } else {
+            lastSelectedHead = selectedConnectionData?.key;
+        }
     });
-    const updateFilter = <Key extends keyof ConnectionFilter>(name: Key, value: ConnectionFilter[Key]): void => {
+    function resetReading() {
+        reading = null;
+        locatedEvent = null;
+    }
+    function setFilter(filter: ConnectionFilter) {
         if (!selectedConnection) return;
-        filters = {
-            ...filters,
-            [selectedConnection]: { ...DEFAULT_FILTER, ...filters[selectedConnection], [name]: value },
-        };
-    };
+        context = null;
+        resetReading();
+        if (pinnedFilter) pinnedFilter = filter;
+        else filters = { ...filters, [selectedConnection]: filter };
+    }
+    const updateFilter = <Key extends keyof ConnectionFilter>(name: Key, value: ConnectionFilter[Key]) =>
+        setFilter({ ...activeFilter, [name]: value });
+    function togglePin() {
+        resetReading();
+        pinnedFilter = pinnedFilter ? null : savedFilter;
+    }
+    async function viewContext() {
+        if (!selectedFrame || !filtering) return;
+        const id = selectedFrame.id;
+        context = { result: id };
+        await tick();
+        frameNavigation?.revealRow(id);
+    }
+    async function returnToResults() {
+        const id = context?.result;
+        context = null;
+        resetReading();
+        selectedFrameId = visibleFrames.some((frame) => frame.id === id) ? (id ?? null) : null;
+        await tick();
+        if (selectedFrameId !== null) frameNavigation?.revealRow(selectedFrameId);
+    }
+    async function jumpToReconnect(key: string) {
+        const previousResult = selectedAttempts.at(-1)?.key === key ? (context?.result ?? selectedFrameId) : null;
+        selectConnection(key);
+        if (filtering) context = { result: previousResult };
+        locatedEvent = 'start:' + key;
+        await tick();
+        if (locatedEvent) frameNavigation?.revealRow(locatedEvent);
+    }
+    function changeFollow(value: boolean) {
+        followLatest = value;
+        if (value) {
+            resetReading();
+            frameNavigation?.scrollToLatest();
+        } else frameNavigation?.holdPosition();
+    }
     const toggleSort = (): void => {
         const nextOrder = sortOrder === 'asc' ? 'desc' : 'asc';
         sortOrder = nextOrder;
@@ -394,6 +470,7 @@
                                   exportedAt: new Date().toISOString(),
                                   generation: runtime.generation,
                                   connection: selectedConnectionData,
+                                  ...(selectedAttempts.length > 1 && { attempts: selectedAttempts }),
                                   directionFilter: activeFilter.direction,
                                   search: activeFilter.search,
                                   frames: visibleFrames,
@@ -430,23 +507,41 @@
     };
     const selectConnection = (key: string): void => {
         resetSimulation();
-        selectedConnection = key;
+        resetReading();
+        context = null;
+        selectedConnection = history.attempts.get(key)?.[0]?.key ?? key;
         selectedFrameId = null;
         simulationOpen = false;
     };
     const clearSelectedConnection = (): void => {
-        if (!selectedConnectionData) return;
-        send({
-            type: 'clear-connection',
-            targetId: selectedConnectionData.targetId,
-            requestId: selectedConnectionData.requestId,
-        });
+        for (const attempt of selectedAttempts) {
+            if (runtime.frameBuckets[attempt.key]?.length)
+                send({ type: 'clear-connection', targetId: attempt.targetId, requestId: attempt.requestId });
+        }
     };
     const openSimulator = (): void => {
         resetSimulation();
         simulationSessionId = simulationSessionId + 1;
         selectedFrameId = null;
+        simulatorKey = selectedConnectionData?.key ?? null;
         simulationOpen = true;
+    };
+    const draftFromFrame = (): void => {
+        if (
+            !selectedFrame ||
+            selectedConnectionData?.status !== 'open' ||
+            selectedFrame.opcode !== 1 ||
+            selectedFrame.truncated ||
+            selectedFrame.simulation
+        )
+            return;
+        const draft = simulationDrafts.get(selectedConnectionData.key);
+        simulationDrafts.set(selectedConnectionData.key, {
+            ...draft,
+            tab: selectedFrame.direction === 'sent' ? 'send' : 'receive',
+            payload: selectedFrame.payloadData,
+        });
+        openSimulator();
     };
     const closeSimulator = (): void => {
         resetSimulation();
@@ -458,7 +553,12 @@
         closeCode?: number;
         closeReason?: string;
     }): void => {
-        if (!selectedConnectionData || selectedConnectionData.status !== 'open') return;
+        if (
+            !selectedConnectionData ||
+            selectedConnectionData.status !== 'open' ||
+            simulatorKey !== selectedConnectionData.key
+        )
+            return;
         if (!portRef || runtime.disconnected) {
             simulationPending = false;
             simulationResult = {
@@ -530,18 +630,21 @@
                     <Resizable.Pane defaultSize={percent(300)} maxSize={percent(420)} minSize={percent(250)}>
                         <ConnectionSidebar
                             {connections}
+                            attempts={history.attempts}
+                            parallel={history.parallel}
                             domains={connectionDomains}
                             {filteredConnections}
                             filters={connectionFilters}
                             group={connectionGroup}
                             sort={connectionSort}
                             {paused}
-                            {selectedConnection}
+                            selectedConnection={selectedConnectionData?.key ?? null}
                             {totalFrames}
                             onFiltersChange={(value) => (connectionFilters = value)}
                             onGroupChange={(value) => (connectionGroup = value)}
                             onSortChange={(value) => (connectionSort = value)}
                             onSelect={selectConnection}
+                            onReconnect={jumpToReconnect}
                             onToggleAll={() => send({ type: 'set-all-connections-paused', paused: !paused })}
                             onToggleConnection={(connection) =>
                                 send({
@@ -559,7 +662,11 @@
                                 {activeFilter}
                                 {captureError}
                                 disconnected={runtime.disconnected}
-                                {followLatest}
+                                followLatest={followLatest && !reading}
+                                pinned={pinnedFilter !== null}
+                                inContext={context !== null}
+                                onTogglePin={togglePin}
+                                onReturn={returnToResults}
                                 {selectedConnection}
                                 {selectedConnectionData}
                                 selectedFrameCount={selectedFrames.length}
@@ -567,18 +674,18 @@
                                 onClear={clearSelectedConnection}
                                 onExport={exportFrames}
                                 matchingFrameCount={visibleFrames.length}
-                                onResetFilter={() => {
-                                    if (selectedConnection)
-                                        filters = { ...filters, [selectedConnection]: DEFAULT_FILTER };
-                                }}
+                                onResetFilter={() => setFilter(DEFAULT_FILTER)}
                                 onFilterChange={updateFilter}
-                                onFollowLatestChange={(value) => (followLatest = value)}
+                                onFollowLatestChange={changeFollow}
                                 onOpenSimulator={openSimulator}
                             />
                             {#key selectedConnection}<VirtualizedFrameTable
                                     bind:this={frameNavigation}
                                     hasCapturedFrames={selectedFrames.length > 0}
-                                    frames={visibleFrames}
+                                    frames={rows}
+                                    bind:reading
+                                    {locatedEvent}
+                                    onResume={() => changeFollow(true)}
                                     {followLatest}
                                     {selectedConnection}
                                     {selectedFrameId}
@@ -594,17 +701,20 @@
                             maxSize={percent(560)}
                             minSize={percent(300)}
                         >
-                            {#if simulationOpen && selectedConnectionData}{#key simulationSessionId}<SimulationPanel
+                            {#if simulationOpen && selectedConnectionData && simulatorKey === selectedConnectionData.key}{#key simulationSessionId}<SimulationPanel
                                         connection={selectedConnectionData}
                                         initialDraft={simulationDrafts.get(selectedConnectionData.key)}
-                                        onDraftChange={(draft) =>
-                                            simulationDrafts.set(selectedConnectionData!.key, draft)}
+                                        onDraftChange={(draft) => simulationDrafts.set(simulatorKey!, draft)}
                                         pending={simulationPending}
                                         result={simulationResult}
                                         onClose={closeSimulator}
                                         onExecute={executeSimulation}
                                     />{/key}{:else if selectedFrame}<FrameDetail
                                     {copied}
+                                    canViewContext={filtering &&
+                                        !context &&
+                                        visibleFrames.some((frame) => frame.id === selectedFrameId)}
+                                    onContext={viewContext}
                                     connection={selectedConnectionData}
                                     {formattedPayload}
                                     frame={selectedFrame}
@@ -615,6 +725,13 @@
                                         selectedFrameId = null;
                                     }}
                                     onCopy={copyPayload}
+                                    canDraft={selectedConnectionData?.status === 'open' &&
+                                        selectedFrame.opcode === 1 &&
+                                        !selectedFrame.truncated &&
+                                        !selectedFrame.simulation}
+                                    hasDraft={!!selectedConnectionData &&
+                                        simulationDrafts.has(selectedConnectionData.key)}
+                                    onDraft={draftFromFrame}
                                 />{/if}
                         </Resizable.Pane>{/if}
                 </Resizable.PaneGroup>{/key}{/if}

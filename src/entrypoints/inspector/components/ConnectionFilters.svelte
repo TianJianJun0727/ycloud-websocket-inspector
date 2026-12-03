@@ -50,7 +50,7 @@
         onChange({ ...filters, targetTypes: [], statuses: [], domains: [] });
     };
     const updateSearch = (search: string): void => {
-        onChange({ search, targetTypes: [], statuses: [], domains: [] });
+        onChange({ ...filters, search });
     };
 </script>
 

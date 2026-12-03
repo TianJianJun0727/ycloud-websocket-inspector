@@ -13,7 +13,7 @@ export interface RealmEvent {
     requestId: string;
     url: string;
     at: number;
-    kind: 'created' | 'opened' | 'closed' | 'sent' | 'received';
+    kind: 'created' | 'opened' | 'error' | 'closed' | 'sent' | 'received';
     payload: string;
     bytes: number;
     simulation?: 'send' | 'receive' | 'system';
@@ -126,7 +126,11 @@ export function firefoxRealm(
     function received(this: WebSocket, e: MessageEvent) {
         if (typeof e.data === 'string') publish(this, 'received', e.data);
     }
+    function errored(this: WebSocket, event: Event) {
+        if (event.isTrusted) publish(this, 'error');
+    }
     function unwatch(ws: WebSocket) {
+        ws.removeEventListener('error', errored);
         ws.removeEventListener('open', opened);
         ws.removeEventListener('message', received);
         ws.removeEventListener('close', closed);
@@ -145,6 +149,7 @@ export function firefoxRealm(
             ids.set(ws, id);
             sockets.set(id, new WeakRef(ws));
             collected.register(ws, id);
+            ws.addEventListener('error', errored);
             ws.addEventListener('open', opened);
             ws.addEventListener('message', received);
             ws.addEventListener('close', closed);

@@ -39,7 +39,7 @@
 
     interface SimulationPanelProps {
         connection: ConnectionRecord;
-        initialDraft?: SimulationDraft;
+        initialDraft?: Partial<SimulationDraft>;
         onDraftChange: (draft: SimulationDraft) => void;
         pending: boolean;
         result: SimulationResult | null;
@@ -118,7 +118,7 @@
     /** 提供真实发送、模拟接收以及客户端和服务端事件调试。 */
     let { connection, initialDraft, onDraftChange, pending, result, onClose, onExecute }: SimulationPanelProps =
         $props();
-    let draft = $state.raw(untrack(() => initialDraft ?? emptyDraft));
+    let draft = $state.raw(untrack(() => ({ ...emptyDraft, ...initialDraft })));
     const { tab, payload, eventScope, eventKind, closeCode, customCloseReason, errorPreset, customErrorMessage } =
         $derived(draft);
     const editDraft = (changes: Partial<SimulationDraft>) => {
