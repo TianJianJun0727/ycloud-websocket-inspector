@@ -7,7 +7,6 @@
         ArrowDown,
         ArrowUp,
         ChevronDown,
-        X,
         Download,
         FlaskConical,
         ListEnd,
@@ -37,7 +36,6 @@
         onClear: () => void;
         onExport: (format: 'json' | 'ndjson') => void;
         matchingFrameCount: number;
-        onResetFilter: () => void;
         onFilterChange: <Key extends keyof ConnectionFilter>(name: Key, value: ConnectionFilter[Key]) => void;
         onFollowLatestChange: (value: boolean) => void;
         onOpenSimulator: () => void;
@@ -66,7 +64,6 @@
         onClear,
         onExport,
         matchingFrameCount,
-        onResetFilter,
         onFilterChange,
         onFollowLatestChange,
         onOpenSimulator,
@@ -137,12 +134,6 @@
                         bind:ref={searchInput}
                         aria-label={t('searchMessages')}
                         title={t('searchMessages') + ' (/)'}
-                        onkeydown={(event) => {
-                            if (event.key === 'Escape' && filtering && !event.isComposing) {
-                                event.preventDefault();
-                                onResetFilter();
-                            }
-                        }}
                         disabled={!selectedConnection}
                         oninput={(event) => onFilterChange('search', event.currentTarget.value)}
                         placeholder={t('searchMessages')}
@@ -160,18 +151,6 @@
                         <Pin size={14} />
                     </Button>
                 </div>
-                {#if filtering}<Button
-                        type="button"
-                        class="bare-button"
-                        aria-label={t('resetMessageFilters')}
-                        title={t('resetMessageFilters')}
-                        onclick={() => {
-                            onResetFilter();
-                            searchInput?.focus();
-                        }}
-                    >
-                        <X size={14} />
-                    </Button>{/if}
                 <div class="segmented-control">
                     {#each DIRECTIONS as { value, label, icon: Icon } (value)}<Button
                             class={activeFilter.direction === value ? 'is-active' : ''}
@@ -186,7 +165,7 @@
         </div>
         <Button
             aria-label={t('openSimulator')}
-            class="icon-button compact"
+            class="icon-button"
             data-tooltip={t('simulateMessage')}
             disabled={disconnected || !selectedConnectionData || selectedConnectionData.status !== 'open'}
             onclick={onOpenSimulator}
@@ -198,7 +177,7 @@
         <Button
             aria-label={followLatest ? t('stopFollowingMessages') : t('followMessages')}
             aria-pressed={followLatest}
-            class={`icon-button compact${followLatest ? ' is-active' : ''}`}
+            class={`icon-button${followLatest ? ' is-active' : ''}`}
             data-tooltip={followLatest ? t('stopFollowing') : t('followLatest')}
             disabled={!selectedConnection}
             onclick={() => onFollowLatestChange(!followLatest)}
@@ -209,7 +188,7 @@
         </Button>
         <Button
             aria-label={t('clearConnection')}
-            class="icon-button compact"
+            class="icon-button"
             data-tooltip={t('deleteMessages')}
             disabled={!selectedConnection || selectedFrameCount === 0}
             onclick={onClear}
@@ -221,7 +200,7 @@
         <div class="frame-action export-actions">
             <Button
                 aria-label={t('exportConnection')}
-                class="icon-button compact"
+                class="icon-button"
                 data-tooltip={t('exportMessages')}
                 disabled={!matchingFrameCount}
                 onclick={() => onExport('json')}
@@ -233,11 +212,11 @@
             <Popover.Root bind:open={exportOpen}>
                 <Popover.Trigger
                     disabled={!matchingFrameCount}
-                    class="icon-button compact export-choice"
+                    class="icon-button export-choice"
                     aria-label={t('exportFormat')}
                     title={t('exportFormat')}
                 >
-                    <ChevronDown size={12} />
+                    <ChevronDown size={15} />
                 </Popover.Trigger>
                 <Popover.Content class="frame-action-popover export-menu" aria-label={t('exportFormat')}>
                     {#each ['json', 'ndjson'] as const as format}

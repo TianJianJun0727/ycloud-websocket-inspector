@@ -674,7 +674,6 @@
                                 onClear={clearSelectedConnection}
                                 onExport={exportFrames}
                                 matchingFrameCount={visibleFrames.length}
-                                onResetFilter={() => setFilter(DEFAULT_FILTER)}
                                 onFilterChange={updateFilter}
                                 onFollowLatestChange={changeFollow}
                                 onOpenSimulator={openSimulator}

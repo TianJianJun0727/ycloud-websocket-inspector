@@ -1,5 +1,124 @@
 # Changelog · 更新日志
 
+## 0.0.9 · 2026-12-03
+
+<details>
+<summary>简体中文</summary>
+
+**交互优化**
+
+- 移除消息筛选的重置按钮和 Esc 重置操作。
+
+**问题修复**
+
+- 统一工具栏图标按钮为 32 × 32 px，修复窄窗口裁切、导出按钮挤压和筛选角标数字显示不全。
+
+</details>
+
+<details>
+<summary>繁體中文</summary>
+
+**介面改善**
+
+- 移除訊息篩選的重設按鈕和 Esc 重設操作。
+
+**錯誤修正**
+
+- 統一工具列圖示按鈕為 32 × 32 px，修正窄視窗裁切、匯出按鈕擠壓及篩選計數顯示不全。
+
+</details>
+
+<details>
+<summary>English</summary>
+
+**Improvements**
+
+- Removed the message filter reset button and the Escape shortcut for resetting filters.
+
+**Bug fixes**
+
+- Standardized toolbar icon buttons at 32 × 32 px and fixed narrow-window clipping, the squeezed export menu button, and clipped filter counts.
+
+</details>
+
+<details>
+<summary>日本語</summary>
+
+**操作性の改善**
+
+- メッセージの絞り込みをリセットするボタンと Esc キー操作を削除。
+
+**不具合の修正**
+
+- ツールバーのアイコンボタンを 32 × 32 px に統一し、狭いウィンドウでの表示切れ、エクスポートボタンの縮み、絞り込み件数の欠けを修正。
+
+</details>
+
+<details>
+<summary>한국어</summary>
+
+**사용성 개선**
+
+- 메시지 필터 초기화 버튼과 Esc 초기화 동작을 제거했습니다.
+
+**버그 수정**
+
+- 도구 모음 아이콘 버튼을 32 × 32 px로 통일하고 좁은 창의 잘림, 내보내기 버튼 눌림, 필터 숫자 잘림을 수정했습니다.
+
+</details>
+
+<details>
+<summary>Deutsch</summary>
+
+**Verbesserungen**
+
+- Die Schaltfläche und das Kürzel Esc zum Zurücksetzen der Nachrichtenfilter wurden entfernt.
+
+**Fehlerbehebungen**
+
+- Symbolschaltflächen sind nun 32 × 32 px groß. Abgeschnittene Inhalte in schmalen Fenstern, die gequetschte Exportschaltfläche und abgeschnittene Filterzahlen wurden korrigiert.
+
+</details>
+
+<details>
+<summary>Español</summary>
+
+**Mejoras**
+
+- Se eliminaron el botón y el atajo Esc para restablecer los filtros de mensajes.
+
+**Correcciones**
+
+- Los botones con icono de la barra miden 32 × 32 px. Se corrigieron los recortes en ventanas estrechas, el botón del menú de exportación y los contadores de filtros.
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+**Améliorations**
+
+- Le bouton et le raccourci Échap de réinitialisation des filtres de messages ont été supprimés.
+
+**Corrections**
+
+- Les boutons à icône mesurent désormais 32 × 32 px. Correction des éléments tronqués en fenêtre étroite, du bouton du menu d’exportation et des compteurs de filtres.
+
+</details>
+
+<details>
+<summary>Português (Brasil)</summary>
+
+**Melhorias**
+
+- Removidos o botão e o atalho Esc para redefinir os filtros de mensagens.
+
+**Correções**
+
+- Os botões com ícones da barra agora medem 32 × 32 px. Foram corrigidos cortes em janelas estreitas, o botão do menu de exportação comprimido e os contadores de filtros cortados.
+
+</details>
+
 ## 0.0.8 · 2026-12-03
 
 <details>
