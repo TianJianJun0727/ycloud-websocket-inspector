@@ -987,10 +987,10 @@ button {
     height: 18px;
     place-items: center;
     border: 2px solid var(--surface-solid);
-    border-radius: 9px;
+    border-radius: 50%;
     color: var(--on-accent);
     background: var(--accent);
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     line-height: 1;
 }
